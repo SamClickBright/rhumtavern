@@ -1,36 +1,183 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Private-hire lead funnel
 
-## Getting Started
+A reusable, multi-step enquiry funnel for venues. One question per screen, photo cards, auto-advance on tap, a qualification score, and delivery straight into a GoHighLevel workflow. One codebase serves many venues: each Vercel project picks a client config with `CLIENT_ID`.
 
-First, run the development server:
+**Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · Vercel. No CMS, no database.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Event type → Guests → Date / timeframe → Budget → Callback day & time → Name, email, phone → Thank-you
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Quick start
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm install
+cp .env.example .env.local      # set GHL_WEBHOOK_URL (or use the mock below)
+npm run dev                     # http://localhost:3000
+```
 
-## Learn More
+Test without touching the CRM:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm run mock:webhook            # prints every payload on http://localhost:4545/hook
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Then set `GHL_WEBHOOK_URL=http://localhost:4545/hook` in `.env.local`. `FAIL_FIRST=2 npm run mock:webhook` makes the first two requests fail, to watch the retries work.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+API checks (22 cases: outcomes, validation, bots, duplicates, rate limit) against a running server:
 
-## Deploy on Vercel
+```bash
+bash scripts/api-test.sh http://localhost:3000
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+---
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Adding a new venue
+
+1. Copy `src/clients/garden-suite/` to `src/clients/<new-id>/` and edit `config.ts`.
+2. Put logos/photos in `public/clients/<new-id>/` (or use URLs from the GHL media library).
+3. Register it in `src/clients/index.ts`.
+4. New Vercel project from the same repo, with `CLIENT_ID=<new-id>` and that venue's `GHL_WEBHOOK_URL`.
+
+The build fails with a clear message if a config is wrong (duplicate ids, bad colours, bad GTM id…), so mistakes never reach a live page.
+
+### What the config controls
+
+| Area | Fields |
+| --- | --- |
+| Venue | name, location, timezone, currency, website, privacy policy |
+| Contact | phone (display + E.164), email, address, socials |
+| Branding | light/dark logo, favicon, hero image, eyebrow, headline (`*words*` render in accent italics), subheadline, trust points, reassurance line |
+| Theme | 10 colour tokens, display + body font (pick from `src/lib/fonts.ts`) |
+| Funnel | event types (with photos), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
+| Qualification | min guests, capacity, min budget, outcome for each rule, short-notice days. Event types can override min/max guests and min budget |
+| Outcome copy | headline + body for each outcome (`{firstName}` placeholder) |
+| Tracking | GTM id + optional first-party origin, Meta Pixel id, Consent Mode default, which outcomes count as conversions, hashed contact data for CAPI |
+| SEO | title, description, noindex |
+
+### How qualification works
+
+Every range the guest picks has a `min` and `max`. Against each threshold the range is:
+
+- **below**: the whole range is under the minimum → uses `belowMinGuests` / `belowMinBudget`
+- **above**: the whole range is over capacity → uses `aboveMaxGuests`
+- **borderline**: it straddles the line (e.g. "£2k – £5k" against a £3k minimum) → uses `borderline`
+
+Exact dates sooner than `minLeadDays` use `shortNotice`, and any timeframe can force an outcome (e.g. "just browsing" → `needs_review`). The worst result wins: `not_suitable` > `needs_review` > `qualified`.
+
+The browser never decides: the API re-scores every submission with the server's copy of the config. Every lead goes to GHL whatever the outcome, so the venue still sees low-budget enquiries and can choose what to do with them. The visitor never sees an internal label, only the outcome copy.
+
+---
+
+## GoHighLevel setup
+
+1. **Automation → Workflows → Create workflow → Trigger: Inbound Webhook.** Copy the URL.
+2. Put it in `GHL_WEBHOOK_URL` (Vercel env vars, **Production** only). It is never sent to the browser.
+3. Send one test enquiry, then in the trigger click **Fetch sample requests** to load the fields.
+4. Add **Create/Update Contact**: map `first_name`, `last_name`, `email`, `phone`; map the rest to custom fields.
+5. Branch on `lead_outcome` (If/Else) to tag, assign, notify or start nurture per outcome.
+
+### Payload (flat JSON)
+
+| Key | Example |
+| --- | --- |
+| `first_name`, `last_name`, `full_name` | Sarah, Jones, Sarah Jones |
+| `email`, `phone` | sarah@…, `+447700900123` (always E.164) |
+| `event_type`, `event_type_id` | Wedding reception, `wedding` |
+| `guest_count`, `guest_count_min`, `guest_count_max` | 60 – 100, 61, 100 |
+| `event_date` | `2027-06-12` (blank if a timeframe was chosen) |
+| `event_timeframe`, `event_timeframe_id` | Saturday, 12 June 2027 / In 6 – 12 months, `exact` / `6-12m` |
+| `budget`, `budget_min`, `budget_max` | £5,000 – £10,000, 5000, 9999 |
+| `callback_day`, `callback_date`, `callback_time`, `callback_time_id` | Tuesday, 1 December 2026, `2026-12-01`, Morning (9am – 12pm), `morning` |
+| `lead_outcome`, `lead_outcome_label`, `lead_outcome_reasons` | `qualified`, Qualified, `budget_borderline` |
+| `tags` | `private-hire-funnel, lead-qualified, event-wedding` |
+| `summary` | One line for notes/notifications |
+| `venue`, `client_id`, `source`, `page_url` | |
+| `utm_*`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`, `referrer` | first-touch attribution for the session |
+| `submission_id`, `submitted_at` | UUID, ISO timestamp |
+
+Keep keys stable once a workflow is mapped.
+
+---
+
+## Tracking
+
+Nothing personal ever goes into the dataLayer, the pixel or a URL: only option ids, step names and outcomes. Tracking scripts load only on production builds; set `DISABLE_TRACKING=1` on Vercel Preview. `NEXT_PUBLIC_TRACKING_DEBUG=1` logs every event to the console.
+
+### dataLayer events
+
+| Event | When | Params |
+| --- | --- | --- |
+| `funnel_view` | Funnel loads | `venue`, `resumed_at_step` |
+| `funnel_step_complete` | Each step finished | `step_id`, `step_number`, `answer` (option id) |
+| `funnel_submit_error` | Send failed | `error_type` |
+| `funnel_complete` | Thank-you page, every outcome | `lead_outcome`, `event_type`, `guest_band`, `budget_band`, `timeframe`, `event_id` |
+| `generate_lead` | Thank-you page, conversion outcomes only | same + `currency` |
+| `click_to_call` | Any phone link | `location` |
+
+Conversion events fire once per enquiry: refreshing or revisiting `/thank-you` doesn't re-fire them.
+
+### Meta
+
+- **Pixel:** set `tracking.metaPixelId` only if the pixel isn't already in GTM, otherwise events double-count. The funnel fires `PageView`, a custom `FunnelStart`, and `Lead` (conversion outcomes only).
+- **Conversions API:** set `META_CAPI_ACCESS_TOKEN` (and `META_PIXEL_ID` if the pixel id isn't in the config). The API route sends a server-side `Lead` after the response, using the same `event_id` as the browser so Meta counts it once. Email, phone and name are SHA-256 hashed on the server before sending. Turn that off with `tracking.capiSendHashedContact: false` if the venue's privacy policy doesn't cover it.
+- If the pixel runs in GTM, add `{{DLV - event_id}}` as the **Event ID** on the GTM Lead tag (triggered by `generate_lead`) so dedup still works.
+- Use `META_CAPI_TEST_EVENT_CODE` to watch events arrive in Events Manager → Test events, then remove it.
+
+### GTM / server-side GTM
+
+Set `tracking.gtmId`. For a first-party or server-side container that serves `gtm.js`, set `tracking.gtmOrigin` (e.g. `https://sst.example.co.uk`). `tracking.consentDefault` sends a Consent Mode v2 default before GTM loads; leave it out if a CMP inside GTM handles consent.
+
+---
+
+## Security and reliability
+
+- Webhook URL and tokens live only in server env vars (`server-only` modules); verified absent from the built page.
+- Strict server validation (zod) built from the config, so only real option ids are accepted. Dates and callback days are checked in the venue's timezone.
+- Same-origin check (`ALLOWED_ORIGINS` adds more), JSON only, 16 KB body cap.
+- Bots: hidden honeypot field + minimum completion time. Both get a fake success and are never forwarded.
+- Duplicates: per-run `submissionId` (double clicks, retries, refreshes) plus a 30-minute fingerprint of email + phone + event + date (second tab, going back and resending). Repeats get the original response and aren't re-sent.
+- Rate limit: 5 submissions per IP per 10 minutes.
+- GHL delivery: 8 s timeout, up to 3 attempts with backoff on network errors, 408/425/429 and 5xx. If all fail, the visitor sees a retry message with the phone number, and the same submission can be retried safely.
+- Logs are JSON lines with submission id, outcome and status, never personal data.
+- Security headers: nosniff, referrer policy, permissions policy, HSTS, `frame-ancestors` (set `ALLOWED_FRAME_ANCESTORS` to embed in an iframe).
+
+**Note:** with no database, the rate limit and duplicate memory live per server instance. Vercel reuses instances (Fluid compute) so this catches real-world repeats, but for a hard limit across all instances add a Vercel Firewall rule: **Firewall → Rate limiting → path `/api/lead`, 10 requests / 10 min / IP**.
+
+---
+
+## Deploying to Vercel
+
+1. Push this folder to a Git repo and import it in Vercel (framework: Next.js, defaults are fine).
+2. Environment variables:
+
+| Variable | Production | Preview |
+| --- | --- | --- |
+| `CLIENT_ID` | `garden-suite` | `garden-suite` |
+| `GHL_WEBHOOK_URL` | client's live webhook | a test workflow's webhook, or leave unset |
+| `DISABLE_TRACKING` | (unset) | `1` |
+| `META_CAPI_ACCESS_TOKEN` | token | (unset) |
+| `SITE_URL` | `https://enquire.example.co.uk` | (unset) |
+
+3. Add a custom domain, e.g. `enquire.hiregardensuite.co.uk`, and point the ad campaigns at it.
+4. Submit one real test enquiry and check it arrives in the GHL workflow's execution log.
+
+---
+
+## Project map
+
+```
+src/clients/<id>/config.ts     ← everything a venue edits
+src/clients/index.ts           ← registry + build-time config checks
+src/config/types.ts            ← config schema (documented)
+src/app/page.tsx               ← funnel
+src/app/thank-you/page.tsx     ← confirmation page
+src/app/api/lead/route.ts      ← validation → scoring → GHL → CAPI
+src/components/funnel/         ← funnel UI (steps, cards, side photo panel)
+src/lib/qualification.ts       ← scoring rules
+src/lib/server/                ← schema, guards, GHL, payload, Meta CAPI (server-only)
+scripts/mock-webhook.mjs       ← local GHL stand-in
+scripts/api-test.sh            ← API test suite
+```

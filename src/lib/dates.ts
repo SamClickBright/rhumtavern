@@ -65,6 +65,9 @@ export function formatParts(iso: string) {
     weekdayShort: fmt({ weekday: "short" }),
     weekdayLong: fmt({ weekday: "long" }),
     dayMonth: fmt({ day: "numeric", month: "short" }),
+    day: fmt({ day: "numeric" }),
+    monthShort: fmt({ month: "short" }),
+    monthLong: fmt({ month: "long" }),
   };
 }
 

@@ -50,32 +50,28 @@ const config: ClientConfig = {
       alt: "The Garden Suite function room dressed with blossom trees and round tables",
     },
     eyebrow: "Now taking 2026 & 2027 enquiries",
-    headline: "Your private *garden venue* in Swansea",
+    headline: "Your private garden venue in Swansea",
     subheadline:
       "Wedding receptions, celebrations and corporate events for up to 140 guests. Answer six quick questions and we'll check your date.",
-    trustPoints: [
-      "Seats up to 140 guests",
-      "Private gardens all around",
-      "Bring your own DJ and décor",
-      "Packages built around your budget",
-    ],
-    reassurance: "Takes under 2 minutes · No obligation · We reply within one working day",
+    trustPoints: ["Up to 140 guests", "Private gardens", "Parking on site", "Your own DJ and décor"],
+    reassurance: "It takes under two minutes, and we reply within one working day.",
   },
 
   theme: {
     colors: {
+      // Night garden, linen, sage (chair sashes and runners), gilt (the chairs).
       brand: "#062111",
-      brandContrast: "#FAF7EE",
-      accent: "#C9A15E",
-      accentSoft: "#EAD5A6",
-      accentContrast: "#062111",
-      background: "#FAF7EE",
+      brandContrast: "#F6F4EE",
+      accent: "#C8A15F",
+      accentSoft: "#C9D3C1",
+      accentContrast: "#0E1C13",
+      background: "#F6F4EE",
       surface: "#FFFFFF",
       text: "#0E1C13",
-      mutedText: "#3F4B43",
-      border: "#D6CDB8",
+      mutedText: "#44504A",
+      border: "#D8D6CC",
     },
-    fonts: { display: "fraunces", body: "inter" },
+    fonts: { display: "newsreader", body: "hanken" },
   },
 
   funnel: {
@@ -225,7 +221,6 @@ const config: ClientConfig = {
       { icon: "music", label: "Bring your own DJ" },
     ],
     about: {
-      eyebrow: "The venue",
       title: "A countryside feel, minutes from Swansea",
       body: "A private garden venue in Pontlliw, wrapped in greenery and built for celebrations. One beautiful space for wedding receptions, milestone birthdays, christenings, Christmas parties and corporate events.",
       image: {

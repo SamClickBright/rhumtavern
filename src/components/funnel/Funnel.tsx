@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
 import type { ClientConfig, FunnelStepId, ImageAsset } from "@/config/types";
 import { cn, Logo } from "@/components/Brand";
-import { Alert, ArrowLeft, ArrowRight, Calendar, Lock, Phone, Spinner } from "@/components/icons";
+import { Alert, ArrowLeft, Calendar, Lock, Phone, Spinner } from "@/components/icons";
 import { normalisePhone, splitName, validateContact, type ContactErrors, type ContactInput } from "@/lib/contact";
 import { addDays, daysBetween, formatParts, isIsoDate, todayIn, upcomingCallbackDays } from "@/lib/dates";
 import type { LeadRequest, LeadResponse } from "@/lib/lead";
 import { metaEvent, pushEvent } from "@/lib/tracking";
 import { captureAttribution, keys, readJson, removeKey, uuid, writeJson, type StoredResult } from "@/lib/storage";
-import { ChipChoice, ImageChoice, ScaleMeter, TileChoice, type Modality } from "./Choices";
+import { DateChoice, ImageChoice, ScaleMeter, TileChoice, type Modality } from "./Choices";
 import { DesktopVisual, MobileHero } from "./Visual";
 
 const STEPS = ["event", "guests", "date", "budget", "callback", "contact"] as const satisfies readonly FunnelStepId[];
@@ -35,7 +35,6 @@ interface Progress {
 }
 
 const PROGRESS_TTL_MS = 24 * 60 * 60_000;
-const SPAN: Record<number, string> = { 1: "col-span-1", 2: "col-span-2", 3: "col-span-3" };
 const AUTO_ADVANCE_MS = 360;
 
 const FIELD_STEP: Partial<Record<keyof LeadRequest, number>> = {
@@ -395,10 +394,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
     content = (
       <fieldset>
         <legend className="sr-only">{copy.event.title}</legend>
-        <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-          {withImages.map((e) => (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4 xl:grid-cols-3">
+          {withImages.map((e, i) => (
             <ImageChoice
               key={e.id}
+              eager={i < 4}
               {...choiceBase}
               name="eventType"
               value={e.id}
@@ -412,7 +412,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           ))}
         </div>
         {plain.length ? (
-          <div className="mt-3 grid gap-3 sm:mt-4">
+          <div className="mt-5 grid gap-3">
             {plain.map((e) => (
               <TileChoice
                 key={e.id}
@@ -489,7 +489,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
               checked={exact}
               label="I have a date"
               description="Pick it on the calendar"
-              leading={<Calendar className="shrink-0 text-accent" />}
+              leading={<Calendar className="shrink-0 text-brand" />}
               onPick={(v) => {
                 pick("timeframe", v, false);
                 // Bring the date field above the sticky footer on small screens.
@@ -530,39 +530,42 @@ export function Funnel({ config }: { config: ClientConfig }) {
     content = (
       <div className="space-y-8">
         <fieldset>
-          <legend className="mb-3 text-[13px] font-semibold tracking-[0.14em] text-ink/80 uppercase">Pick a day</legend>
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+          <legend className="mb-3 text-[17px] font-semibold text-ink">Pick a day</legend>
+          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
             {days.map((d) => {
               const parts = formatParts(d);
               const offset = today ? daysBetween(today, d) : -1;
               const top = offset === 0 ? "Today" : offset === 1 ? "Tomorrow" : parts.weekdayShort;
               return (
-                <ChipChoice
+                <DateChoice
                   key={d}
                   {...choiceBase}
                   name="callbackDay"
                   value={d}
                   checked={answers.callbackDay === d}
                   top={top}
-                  bottom={parts.dayMonth}
+                  main={parts.day}
+                  bottom={parts.monthShort}
                   onPick={(v) => pick("callbackDay", v, false)}
                 />
               );
             })}
-            <ChipChoice
-              {...choiceBase}
-              name="callbackDay"
-              value="any"
-              checked={answers.callbackDay === "any"}
-              top="Any day"
-              bottom="Whatever suits"
-              className={cn(SPAN[3 - (days.length % 3)], "sm:col-span-1")}
-              onPick={(v) => pick("callbackDay", v, false)}
-            />
           </div>
+          <DateChoice
+            {...choiceBase}
+            wide
+            name="callbackDay"
+            value="any"
+            checked={answers.callbackDay === "any"}
+            top=""
+            main="Any day"
+            bottom="We'll call on the next free day"
+            className="mt-2.5 w-full"
+            onPick={(v) => pick("callbackDay", v, false)}
+          />
         </fieldset>
         <fieldset>
-          <legend className="mb-3 text-[13px] font-semibold tracking-[0.14em] text-ink/80 uppercase">Best time</legend>
+          <legend className="mb-3 text-[17px] font-semibold text-ink">Pick a time</legend>
           <div className="grid grid-cols-2 gap-2.5">
             {f.callback.slots.map((s) => (
               <TileChoice
@@ -696,42 +699,39 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
       {/* overflow-x-clip (not hidden) keeps the sticky header/footer working. */}
       <main id="enquire" className="relative flex min-h-dvh flex-col overflow-x-clip">
-        <MobileHeader config={config} overlay={step === 0} />
+        <MobileHeader config={config} />
 
         <header className="hidden items-center justify-end px-14 pt-9 lg:flex xl:px-20">
           <a
             href={`tel:${config.contact.phoneHref}`}
             onClick={() => pushEvent("click_to_call", { venue: config.id, location: "header" })}
-            className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-4 py-2 text-[15px] font-semibold text-brand transition-colors hover:border-accent"
+            className="tabular inline-flex items-center gap-2 text-[15.5px] font-semibold text-brand underline-offset-4 hover:underline"
           >
-            <Phone width={16} height={16} /> {config.contact.phone}
+            <Phone width={17} height={17} /> {config.contact.phone}
           </a>
         </header>
 
         {step === 0 ? <MobileHero config={config} /> : null}
 
-        <div
-          className={cn(
-            "relative flex flex-1 flex-col px-5 pt-7 sm:px-8 lg:justify-center lg:px-14 lg:pt-6 lg:pb-12 xl:px-20",
-            step === 0 && "-mt-6 rounded-t-[28px] bg-canvas lg:mt-0 lg:rounded-none",
-          )}
-        >
+        <div className="relative flex flex-1 flex-col px-5 pt-6 sm:px-8 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
           <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:flex-none">
-            <ProgressBar current={step} total={STEPS.length} currentDone={canContinue && !isContact} />
+            <div className="flex items-center gap-4">
+              <p className="tabular shrink-0 text-[15px] font-medium text-muted">
+                Question {step + 1} of {STEPS.length}
+              </p>
+              <ProgressBar current={step} total={STEPS.length} currentDone={canContinue && !isContact} />
+            </div>
 
             <div key={step} className={direction === "forward" ? "animate-step-in" : "animate-step-back"}>
-              <div className="mt-6 mb-6 sm:mt-8 sm:mb-8">
-                <p className="text-[13px] font-semibold tracking-[0.16em] text-muted uppercase">
-                  Step {step + 1} of {STEPS.length}
-                </p>
+              <div className="mt-5 mb-6 sm:mt-7 sm:mb-8">
                 <h2
                   ref={headingRef}
                   tabIndex={-1}
-                  className="mt-2.5 font-display text-[2.1rem] leading-[1.08] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.6rem]"
+                  className="font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.75rem]"
                 >
                   {heading.title}
                 </h2>
-                <p className="mt-3 max-w-lg text-[16.5px] leading-relaxed text-muted text-pretty sm:text-[17.5px]">
+                <p className="mt-3 max-w-lg text-[17px] leading-relaxed text-muted text-pretty sm:text-[18px]">
                   {heading.subtitle}
                 </p>
                 {stepError?.step === step ? (
@@ -745,19 +745,18 @@ export function Funnel({ config }: { config: ClientConfig }) {
             </div>
 
             {step === 0 && !canContinue ? (
-              <p className="mt-auto flex items-start justify-center gap-2 pt-7 pb-8 text-center text-[14.5px] leading-relaxed text-muted lg:mt-9 lg:pb-0">
-                <Lock width={15} height={15} className="mt-0.5 shrink-0" />
+              <p className="mt-auto pt-7 pb-8 text-[15.5px] leading-relaxed text-muted lg:mt-8 lg:pb-0">
                 {config.branding.reassurance}
               </p>
             ) : (
-            <footer className="pb-safe sticky bottom-0 z-20 -mx-5 mt-auto border-t border-line/60 bg-canvas/88 px-5 pt-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mt-9 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
+            <footer className="pb-safe sticky bottom-0 z-20 -mx-5 mt-auto border-t border-line bg-canvas/92 px-5 pt-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mt-9 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
               <div className="mt-4 flex items-center gap-3 lg:mt-0">
                 {step > 0 ? (
                   <button
                     type="button"
                     onClick={back}
                     disabled={submitting}
-                    className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 text-[15px] font-semibold text-brand transition-all hover:border-accent active:scale-[0.98] disabled:opacity-50"
+                    className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-ink/20 bg-surface px-5 text-[16px] font-semibold text-brand transition-colors hover:border-ink/45 disabled:opacity-50"
                   >
                     <ArrowLeft />
                     <span className="sr-only sm:not-sr-only">Back</span>
@@ -770,22 +769,19 @@ export function Funnel({ config }: { config: ClientConfig }) {
                     form={isContact ? "contact-form" : undefined}
                     onClick={isContact ? undefined : next}
                     disabled={!canContinue || submitting}
-                    className="btn-accent group inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-bold shadow-[0_14px_30px_-12px_var(--c-accent)] transition-all hover:brightness-105 hover:shadow-[0_18px_34px_-12px_var(--c-accent)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
+                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
                   >
                     {submitting ? (
                       <>
                         <Spinner /> Sending…
                       </>
                     ) : (
-                      <>
-                        {isContact ? "Check availability" : "Continue"}
-                        <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-                      </>
+                      <>{isContact ? "Check availability" : "Continue"}</>
                     )}
                   </button>
                 )}
               </div>
-              <p className="mt-3 hidden text-center text-[14px] text-muted lg:block">{config.branding.reassurance}</p>
+              <p className="mt-3.5 hidden text-[15px] text-muted lg:block">{config.branding.reassurance}</p>
             </footer>
             )}
           </div>
@@ -797,28 +793,16 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
 /* ----------------------------------- parts ----------------------------------- */
 
-function MobileHeader({ config, overlay }: { config: ClientConfig; overlay: boolean }) {
+function MobileHeader({ config }: { config: ClientConfig }) {
   return (
-    <header
-      className={cn(
-        "z-30 flex items-center justify-between px-5 sm:px-8 lg:hidden",
-        overlay
-          ? "absolute inset-x-0 top-0 pt-[max(0.75rem,env(safe-area-inset-top))]"
-          : "sticky top-0 h-16 border-b border-line/60 bg-canvas/88 backdrop-blur-xl",
-      )}
-    >
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-canvas/92 px-5 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:px-8 lg:hidden">
       <a href={config.venue.websiteUrl} aria-label={`${config.venue.name} website`}>
-        <Logo config={config} variant={overlay ? "light" : "dark"} className={overlay ? "h-[60px]" : "h-11"} />
+        <Logo config={config} variant="dark" className="h-11" />
       </a>
       <a
         href={`tel:${config.contact.phoneHref}`}
         onClick={() => pushEvent("click_to_call", { venue: config.id, location: "mobile_header" })}
-        className={cn(
-          "inline-flex h-10 items-center gap-2 rounded-full px-4 text-[15px] font-semibold whitespace-nowrap transition-colors",
-          overlay
-            ? "border border-white/25 bg-white/15 text-brand-contrast backdrop-blur-md"
-            : "border border-line bg-surface text-brand",
-        )}
+        className="inline-flex h-10 items-center gap-2 rounded-full border border-ink/20 bg-surface px-4 text-[15px] font-semibold whitespace-nowrap text-brand"
       >
         <Phone width={16} height={16} />
         Call us
@@ -835,11 +819,11 @@ function ProgressBar({ current, total, currentDone }: { current: number; total: 
       aria-valuemin={1}
       aria-valuemax={total}
       aria-valuenow={current + 1}
-      aria-valuetext={`Step ${current + 1} of ${total}`}
-      className="flex gap-1.5"
+      aria-valuetext={`Question ${current + 1} of ${total}`}
+      className="flex flex-1 gap-1.5"
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="h-[5px] flex-1 overflow-hidden rounded-full bg-line">
+        <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
           <span
             className="block h-full origin-left rounded-full bg-accent transition-transform duration-700 ease-out-soft"
             style={{ transform: `scaleX(${i < current ? 1 : i === current ? (currentDone ? 1 : 0.4) : 0})` }}
@@ -944,7 +928,7 @@ function Summary({ config, answers }: { config: ClientConfig; answers: Answers }
       {items.map((item) => (
         <li
           key={item}
-          className="rounded-full border border-line bg-surface px-3 py-1.5 text-[14px] font-medium text-ink"
+          className="rounded-lg bg-[color-mix(in_srgb,var(--c-accent-soft)_45%,var(--c-surface))] px-3 py-1.5 text-[14.5px] font-medium text-ink"
         >
           {item}
         </li>

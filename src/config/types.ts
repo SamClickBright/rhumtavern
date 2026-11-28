@@ -10,8 +10,8 @@ export type LeadOutcome = "qualified" | "needs_review" | "not_suitable";
 
 export type FunnelStepId = "event" | "guests" | "date" | "budget" | "callback" | "contact";
 
-export type DisplayFont = "cormorant" | "playfair" | "fraunces";
-export type BodyFont = "manrope" | "inter" | "dm-sans";
+export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces";
+export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans";
 
 export interface ImageAsset {
   /** Absolute URL, or a path under /public (e.g. "/clients/acme/hero.jpg"). */
@@ -178,9 +178,9 @@ export interface ClientConfig {
       brand: string;
       /** Text colour on top of `brand`. */
       brandContrast: string;
-      /** Highlight colour: primary buttons, selected states. */
+      /** Precious accent, used sparingly: progress, keylines, small marks. */
       accent: string;
-      /** Lighter partner of `accent`, used for the button gradient. */
+      /** Quiet tint for selected options and highlights (sage for the Garden Suite). */
       accentSoft: string;
       /** Text colour on top of `accent`. */
       accentContrast: string;

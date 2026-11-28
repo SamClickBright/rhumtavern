@@ -3,11 +3,12 @@
 import Image from "next/image";
 import { useState, type ReactNode } from "react";
 import type { ClientConfig, ImageAsset } from "@/config/types";
+import { Arch } from "@/components/Arch";
 import { cn, Headline, Logo } from "@/components/Brand";
-import { Check, MapPin, Phone } from "@/components/icons";
+import { Leaf, MapPin, Phone } from "@/components/icons";
 import { pushEvent } from "@/lib/tracking";
 
-/** Cross-fades to a new photo whenever `image` changes. */
+/** Cross-fades to a new photo whenever `image` changes (a response to the visitor's choice). */
 function CrossfadeImage({ image, sizes, preload }: { image: ImageAsset; sizes: string; preload?: boolean }) {
   const [layers, setLayers] = useState<ImageAsset[]>([image]);
   const [current, setCurrent] = useState(image.src);
@@ -31,7 +32,7 @@ function CrossfadeImage({ image, sizes, preload }: { image: ImageAsset; sizes: s
             fill
             sizes={sizes}
             preload={preload && layer.src === layers[0].src && layers.length === 1}
-            className="animate-drift object-cover"
+            className="object-cover"
           />
         </div>
       ))}
@@ -39,19 +40,7 @@ function CrossfadeImage({ image, sizes, preload }: { image: ImageAsset; sizes: s
   );
 }
 
-function Eyebrow({ children }: { children: ReactNode }) {
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-[13.5px] font-medium tracking-wide text-brand-contrast backdrop-blur-md">
-      <span className="relative flex size-2">
-        <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
-        <span className="relative inline-flex size-2 rounded-full bg-accent" />
-      </span>
-      {children}
-    </span>
-  );
-}
-
-/** Desktop: sticky photo column with the venue pitch. */
+/** Desktop: the night-green column with the arched window photo and the venue pitch. */
 export function DesktopVisual({
   config,
   image,
@@ -64,32 +53,28 @@ export function DesktopVisual({
   const b = config.branding;
   return (
     <aside className="relative hidden lg:block">
-      <div className="grain sticky top-0 isolate flex h-dvh flex-col justify-between overflow-hidden bg-brand p-10 text-brand-contrast xl:p-14">
-        <div className="absolute inset-0 -z-10">
-          <CrossfadeImage image={image} sizes="(min-width: 1280px) 50vw, 46vw" preload />
-          <div className="absolute inset-0 bg-gradient-to-t from-brand via-brand/70 to-brand/40" />
-          <div className="absolute inset-0 bg-gradient-to-r from-brand/60 to-transparent" />
-        </div>
-
-        <a href={config.venue.websiteUrl} className="block w-fit animate-fade" aria-label={`${config.venue.name} website`}>
-          <Logo config={config} variant="light" className="h-[86px] xl:h-[100px]" preload />
+      <div className="sticky top-0 flex h-dvh flex-col bg-brand px-10 pt-9 pb-9 text-brand-contrast xl:px-14">
+        <a href={config.venue.websiteUrl} className="block w-fit" aria-label={`${config.venue.name} website`}>
+          <Logo config={config} variant="light" className="h-[68px]" preload />
         </a>
 
+        <div className="flex min-h-0 flex-1 items-end pt-8">
+          <Arch tone="dark" reveal className="h-full max-h-[540px] w-full max-w-[350px] xl:max-w-[390px]">
+            {/* 1px on phones: the column is hidden there, so don't download a big image. */}
+            <CrossfadeImage image={image} sizes="(min-width: 1024px) 390px, 1px" preload />
+          </Arch>
+        </div>
+
         {children ?? (
-          <div className="max-w-xl animate-fade-up">
-            {b.eyebrow ? <Eyebrow>{b.eyebrow}</Eyebrow> : null}
-            <h1 className="mt-6 font-display text-[3.2rem] leading-[1.02] font-medium tracking-[-0.02em] text-balance xl:text-[4rem]">
-              <Headline text={b.headline} accentClassName="text-accent-soft" />
+          <div className="mt-8 max-w-xl">
+            {b.eyebrow ? <p className="text-[15px] font-medium text-accent-soft">{b.eyebrow}</p> : null}
+            <h1 className="mt-2 font-display text-[2.7rem] leading-[1.04] font-medium tracking-[-0.015em] text-balance xl:text-[3.2rem]">
+              <Headline text={b.headline} />
             </h1>
-            <p className="mt-5 max-w-md text-[18px] leading-relaxed text-brand-contrast/95 text-pretty">
-              {b.subheadline}
-            </p>
-            <ul className="mt-9 grid max-w-lg grid-cols-2 gap-x-6 gap-y-3.5">
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5">
               {b.trustPoints.map((point) => (
-                <li key={point} className="flex items-start gap-2.5 text-[15.5px] leading-snug text-brand-contrast">
-                  <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-accent/90 text-accent-contrast">
-                    <Check width={12} height={12} />
-                  </span>
+                <li key={point} className="flex items-center gap-2 text-[15.5px] text-brand-contrast/90">
+                  <Leaf width={16} height={16} className="text-accent-soft" />
                   {point}
                 </li>
               ))}
@@ -97,7 +82,7 @@ export function DesktopVisual({
           </div>
         )}
 
-        <div className="flex items-center justify-between gap-6 border-t border-white/20 pt-5 text-[14px] text-brand-contrast/90">
+        <div className="mt-7 flex items-center justify-between gap-6 border-t border-white/15 pt-5 text-[14.5px] text-brand-contrast/85">
           <span className="inline-flex items-center gap-2">
             <MapPin width={16} height={16} />
             {config.venue.location}
@@ -105,7 +90,7 @@ export function DesktopVisual({
           <a
             href={`tel:${config.contact.phoneHref}`}
             onClick={() => pushEvent("click_to_call", { venue: config.id, location: "side_panel" })}
-            className="inline-flex items-center gap-2 transition-colors hover:text-brand-contrast"
+            className="tabular inline-flex items-center gap-2 transition-colors hover:text-brand-contrast"
           >
             <Phone width={16} height={16} />
             {config.contact.phone}
@@ -116,31 +101,20 @@ export function DesktopVisual({
   );
 }
 
-/** Mobile: photo band with the headline, shown on the first step only. */
+/** Mobile: the headline on linen, so the photo cards below are the first images seen. */
 export function MobileHero({ config }: { config: ClientConfig }) {
   const b = config.branding;
   return (
-    <section className="grain relative isolate overflow-hidden bg-brand text-brand-contrast lg:hidden">
-      <div className="absolute inset-0 -z-10">
-        <Image
-          src={b.heroImage.src}
-          alt={b.heroImage.alt}
-          fill
-          sizes="100vw"
-          preload
-          className="animate-drift object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-brand via-brand/75 to-brand/40" />
-      </div>
-      <div className="px-5 pt-[calc(5.25rem+env(safe-area-inset-top))] pb-12 sm:px-8 sm:pt-32">
-        {b.eyebrow ? <Eyebrow>{b.eyebrow}</Eyebrow> : null}
-        <h1 className="mt-3.5 max-w-md font-display text-[2.2rem] leading-[1.05] font-medium tracking-[-0.02em] text-balance sm:text-[3.4rem]">
-          <Headline text={b.headline} accentClassName="text-accent-soft" />
-        </h1>
-        <p className="mt-3 hidden max-w-md text-[17px] leading-relaxed text-brand-contrast/95 text-pretty sm:block">
-          {b.subheadline}
+    <section className="px-5 pt-6 sm:px-8 sm:pt-10 lg:hidden">
+      {b.eyebrow ? (
+        <p className="flex items-center gap-2 text-[15px] font-medium text-brand/80">
+          <Leaf width={16} height={16} className="text-accent" />
+          {b.eyebrow}
         </p>
-      </div>
+      ) : null}
+      <h1 className="mt-2 max-w-md font-display text-[2.35rem] leading-[1.04] font-medium tracking-[-0.02em] text-brand text-balance sm:text-[3.2rem]">
+        <Headline text={b.headline} />
+      </h1>
     </section>
   );
 }

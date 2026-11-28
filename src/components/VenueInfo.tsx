@@ -1,10 +1,10 @@
 import Image from "next/image";
 import type { ComponentType, SVGProps } from "react";
 import type { ClientConfig, InfoIcon } from "@/config/types";
+import { Arch } from "./Arch";
 import { Logo } from "./Brand";
 import { BackToFunnel, CallLink } from "./VenueActions";
 import {
-  ArrowRight,
   Calendar,
   Car,
   Clock,
@@ -37,12 +37,11 @@ const ICONS: Record<InfoIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
 };
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
-const eyebrow = "text-[13px] font-semibold tracking-[0.16em] uppercase";
-const h2 = "font-display text-[2.1rem] leading-[1.08] font-medium tracking-[-0.02em] text-balance sm:text-[2.75rem]";
+const h2 = "font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-balance sm:text-[2.9rem]";
 
 /**
- * Short venue information below the funnel: trust badges, about, how it
- * works, gallery, FAQs and where to find the venue. All content comes from
+ * Short venue information below the funnel: key facts, about, how it works,
+ * gallery, FAQs and where to find the venue. All content comes from
  * `config.landing`; each block renders only if it's configured.
  */
 export function VenueInfo({ config }: { config: ClientConfig }) {
@@ -53,16 +52,19 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
   return (
     <>
       {l.badges?.length ? (
-        <section aria-label="Why the venue" className="bg-brand text-brand-contrast">
-          <ul className={`${wrap} grid grid-cols-2 gap-x-5 gap-y-6 py-9 sm:py-10 lg:grid-cols-4`}>
-            {l.badges.map((b) => {
+        <section aria-label="Key facts" className="border-t border-line bg-surface">
+          <ul className={`${wrap} grid grid-cols-2 lg:grid-cols-4`}>
+            {l.badges.map((b, i) => {
               const Icon = ICONS[b.icon];
               return (
-                <li key={b.label} className="flex items-center gap-3.5">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-full bg-white/10 text-accent-soft ring-1 ring-white/15">
-                    <Icon width={22} height={22} />
-                  </span>
-                  <span className="text-[15.5px] leading-snug font-semibold">{b.label}</span>
+                <li
+                  key={b.label}
+                  className={`flex items-center gap-3 py-5 text-[15.5px] font-semibold text-ink sm:text-[16.5px] lg:justify-center lg:py-6 ${
+                    i % 2 === 1 ? "pl-4 lg:pl-0" : ""
+                  } ${i > 0 ? "lg:border-l lg:border-line" : ""}`}
+                >
+                  <Icon width={22} height={22} className="shrink-0 text-accent" />
+                  {b.label}
                 </li>
               );
             })}
@@ -71,85 +73,87 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
       ) : null}
 
       {l.about ? (
-        <section className="bg-canvas py-16 sm:py-24">
-          <div className={`${wrap} grid items-center gap-10 lg:grid-cols-2 lg:gap-16`}>
-            <div className="relative aspect-[4/3] overflow-hidden rounded-[28px] bg-brand shadow-[0_30px_60px_-40px_var(--c-brand)] lg:aspect-[4/5]">
+        <section className="border-t border-line bg-canvas py-16 sm:py-24">
+          <div className={`${wrap} grid items-end gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
+            <Arch className="mx-auto aspect-[4/5] w-full max-w-[380px] lg:mx-0 lg:max-w-none">
               <Image
                 src={l.about.image.src}
                 alt={l.about.image.alt}
                 fill
-                sizes="(min-width: 1024px) 540px, 100vw"
+                sizes="(min-width: 1024px) 420px, 380px"
                 className="object-cover"
               />
-            </div>
-            <div>
-              {l.about.eyebrow ? <p className={`${eyebrow} text-muted`}>{l.about.eyebrow}</p> : null}
-              <h2 className={`${h2} mt-3 text-brand`}>{l.about.title}</h2>
-              <p className="mt-5 text-[17.5px] leading-relaxed text-muted text-pretty">{l.about.body}</p>
-              <ul className="mt-9 grid gap-6 sm:grid-cols-2">
-                {l.about.features.map((feat) => {
-                  const Icon = ICONS[feat.icon];
-                  return (
-                    <li key={feat.title} className="flex gap-4">
-                      <span className="grid size-11 shrink-0 place-items-center rounded-xl border border-line bg-surface text-brand">
-                        <Icon width={21} height={21} />
-                      </span>
-                      <div>
-                        <p className="text-[17px] font-semibold text-ink">{feat.title}</p>
-                        <p className="mt-1 text-[15.5px] leading-snug text-muted">{feat.text}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+            </Arch>
+            <div className="pb-2">
+              <h2 className={`${h2} text-brand`}>{l.about.title}</h2>
+              <p className="mt-5 max-w-[60ch] text-[18px] leading-relaxed text-muted text-pretty">{l.about.body}</p>
+              <dl className="mt-10 grid gap-x-10 sm:grid-cols-2">
+                {l.about.features.map((feat) => (
+                  <div key={feat.title} className="border-t border-line py-5">
+                    <dt className="text-[17.5px] font-semibold text-ink">{feat.title}</dt>
+                    <dd className="mt-1.5 text-[16px] leading-relaxed text-muted">{feat.text}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           </div>
         </section>
       ) : null}
 
       {l.howItWorks ? (
-        <section className="border-y border-line bg-surface py-16 sm:py-20">
+        <section className="border-t border-line bg-surface py-16 sm:py-24">
           <div className={wrap}>
-            <p className={`${eyebrow} text-center text-muted`}>How it works</p>
-            <h2 className={`${h2} mx-auto mt-3 max-w-2xl text-center text-brand`}>{l.howItWorks.title}</h2>
-            <ol className="mt-10 grid gap-4 md:grid-cols-3 md:gap-5">
+            <h2 className={`${h2} max-w-2xl text-brand`}>{l.howItWorks.title}</h2>
+            {/* A real sequence, so it's numbered and joined by a line. */}
+            <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+              <span
+                aria-hidden
+                className="absolute top-5 bottom-5 left-5 w-px bg-line md:top-5 md:right-[calc(33.333%-41px)] md:bottom-auto md:left-5 md:h-px md:w-auto"
+              />
               {l.howItWorks.steps.map((s, i) => (
-                <li key={s.title} className="rounded-2xl border border-line bg-canvas p-6 sm:p-7">
-                  <span className="grid size-10 place-items-center rounded-full bg-accent text-[16px] font-bold text-accent-contrast">
+                <li key={s.title} className="relative flex gap-5 md:block">
+                  <span className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full border border-brand bg-surface font-display text-[1.25rem] text-brand">
                     {i + 1}
                   </span>
-                  <p className="mt-5 text-[18.5px] font-semibold text-ink">{s.title}</p>
-                  <p className="mt-2 text-[16px] leading-relaxed text-muted">{s.text}</p>
+                  <div className="md:mt-6 md:pr-6">
+                    <p className="text-[19px] font-semibold text-ink">{s.title}</p>
+                    <p className="mt-2 max-w-[38ch] text-[16.5px] leading-relaxed text-muted">{s.text}</p>
+                  </div>
                 </li>
               ))}
             </ol>
-            <div className="mt-10 flex justify-center">
-              <BackToFunnel
-                venue={venue}
-                location="how_it_works"
-                className="btn-accent group inline-flex h-14 items-center justify-center gap-2 rounded-full px-8 text-[17px] font-bold shadow-[0_14px_30px_-12px_var(--c-accent)] transition hover:brightness-105"
-              >
-                Check availability
-                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
-              </BackToFunnel>
-            </div>
+            <BackToFunnel
+              venue={venue}
+              location="how_it_works"
+              className="btn-primary mt-12 inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-semibold transition-colors"
+            >
+              Check availability
+            </BackToFunnel>
           </div>
         </section>
       ) : null}
 
       {l.gallery?.images.length ? (
-        <section className="bg-canvas pt-16 sm:pt-24">
+        <section className="border-t border-line bg-canvas py-16 sm:py-24">
           <div className={wrap}>
             <h2 className={`${h2} text-brand`}>{l.gallery.title}</h2>
-            <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-              {l.gallery.images.map((img) => (
-                <div key={img.src} className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-brand">
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:h-[560px] lg:grid-cols-[1.35fr_1fr_1fr] lg:grid-rows-2">
+              {l.gallery.images.slice(0, 4).map((img, i) => (
+                <div
+                  key={img.src}
+                  className={[
+                    "relative overflow-hidden bg-brand",
+                    i === 0 ? "col-span-2 aspect-[16/10] rounded-t-full lg:col-span-1 lg:row-span-2 lg:aspect-auto" : "",
+                    i === 1 || i === 2 ? "aspect-square rounded-[14px] lg:aspect-auto" : "",
+                    i === 3 ? "col-span-2 aspect-[16/9] rounded-[14px] lg:aspect-auto" : "",
+                  ].join(" ")}
+                >
                   <Image
                     src={img.src}
                     alt={img.alt}
                     fill
-                    sizes="(min-width: 1024px) 270px, 50vw"
-                    className="object-cover transition-transform duration-700 hover:scale-105"
+                    sizes={i === 0 || i === 3 ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 340px, 50vw"}
+                    className="object-cover"
                   />
                 </div>
               ))}
@@ -159,20 +163,17 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
       ) : null}
 
       {l.faqs?.items.length ? (
-        <section className="bg-canvas py-16 sm:py-24">
-          <div className="mx-auto w-full max-w-3xl px-5 sm:px-8">
+        <section className="border-t border-line bg-canvas py-16 sm:py-24">
+          <div className={`${wrap} grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
             <h2 className={`${h2} text-brand`}>{l.faqs.title}</h2>
-            <div className="mt-8 space-y-3">
+            <div className="border-b border-line">
               {l.faqs.items.map((item) => (
-                <details
-                  key={item.question}
-                  className="group rounded-2xl border border-line bg-surface open:shadow-[0_16px_36px_-28px_var(--c-brand)]"
-                >
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-[17px] font-semibold text-ink sm:px-6 sm:py-5 [&::-webkit-details-marker]:hidden">
+                <details key={item.question} className="group border-t border-line">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[18px] font-semibold text-ink [&::-webkit-details-marker]:hidden">
                     {item.question}
                     <Plus className="shrink-0 text-brand transition-transform duration-300 group-open:rotate-45" />
                   </summary>
-                  <p className="px-5 pb-5 text-[16px] leading-relaxed text-muted sm:px-6 sm:pb-6">{item.answer}</p>
+                  <p className="max-w-[62ch] pb-6 text-[16.5px] leading-relaxed text-muted">{item.answer}</p>
                 </details>
               ))}
             </div>
@@ -180,41 +181,40 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         </section>
       ) : null}
 
-      <section className="grain relative isolate bg-brand py-16 text-brand-contrast sm:py-20">
-        <div className={`${wrap} grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-16`}>
+      <section className="bg-brand py-16 text-brand-contrast sm:py-24">
+        <div className={`${wrap} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-20`}>
           <div>
             <h2 className={h2}>Check availability for your date</h2>
-            <p className="mt-4 max-w-lg text-[17.5px] leading-relaxed text-brand-contrast/90">
+            <p className="mt-4 max-w-[52ch] text-[18px] leading-relaxed text-brand-contrast/90">
               Popular dates go quickly. Answer six quick questions and we&apos;ll call you at a time that suits you.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <BackToFunnel
                 venue={venue}
                 location="footer_cta"
-                className="btn-accent group inline-flex h-14 items-center justify-center gap-2 rounded-full px-8 text-[17px] font-bold transition hover:brightness-105"
+                className="btn-light inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-semibold transition-colors"
               >
                 Check availability
-                <ArrowRight className="transition-transform group-hover:translate-x-0.5" />
               </BackToFunnel>
               <CallLink
                 href={`tel:${c.phoneHref}`}
                 venue={venue}
                 location="footer_cta"
-                className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/30 px-7 text-[16px] font-semibold transition hover:bg-white/10"
+                className="tabular inline-flex h-14 items-center justify-center gap-2 rounded-full border border-white/35 px-7 text-[17px] font-semibold transition-colors hover:border-white/70"
               >
-                <Phone width={18} height={18} /> {c.phone}
+                <Phone width={18} height={18} /> Call {c.phone}
               </CallLink>
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/15 bg-white/[0.06] p-6 sm:p-8">
+          <div className="border-t border-white/20 pt-8 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-12">
             {l.visit ? (
               <>
-                <h3 className="font-display text-[1.6rem] leading-tight font-medium">{l.visit.title}</h3>
-                <p className="mt-2 text-[16px] leading-relaxed text-brand-contrast/85">{l.visit.text}</p>
+                <h3 className="font-display text-[1.75rem] leading-tight font-medium">{l.visit.title}</h3>
+                <p className="mt-2 text-[16.5px] leading-relaxed text-brand-contrast/85">{l.visit.text}</p>
               </>
             ) : null}
-            <ul className="mt-6 space-y-4 text-[16px]">
+            <ul className="mt-6 space-y-4 text-[16.5px]">
               {c.address ? (
                 <li className="flex gap-3">
                   <MapPin className="mt-0.5 shrink-0 text-accent-soft" />
@@ -225,7 +225,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                         href={l.visit.mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 block font-semibold text-accent-soft underline-offset-4 hover:underline"
+                        className="mt-1 block font-semibold text-accent-soft underline underline-offset-4"
                       >
                         Open in Google Maps
                       </a>
@@ -235,7 +235,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
               ) : null}
               <li className="flex gap-3">
                 <Phone className="mt-0.5 shrink-0 text-accent-soft" />
-                <CallLink href={`tel:${c.phoneHref}`} venue={venue} location="visit_card" className="hover:underline">
+                <CallLink href={`tel:${c.phoneHref}`} venue={venue} location="visit_card" className="tabular hover:underline">
                   {c.phone}
                 </CallLink>
               </li>
@@ -247,14 +247,14 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
               </li>
             </ul>
             {c.instagramUrl || c.facebookUrl ? (
-              <div className="mt-6 flex gap-3 border-t border-white/15 pt-6">
+              <div className="mt-6 flex gap-3">
                 {c.instagramUrl ? (
                   <a
                     href={c.instagramUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${config.venue.name} on Instagram`}
-                    className="grid size-11 place-items-center rounded-full border border-white/25 transition hover:bg-white/10"
+                    className="grid size-11 place-items-center rounded-full border border-white/30 transition-colors hover:border-white/70"
                   >
                     <Instagram />
                   </a>
@@ -265,7 +265,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${config.venue.name} on Facebook`}
-                    className="grid size-11 place-items-center rounded-full border border-white/25 transition hover:bg-white/10"
+                    className="grid size-11 place-items-center rounded-full border border-white/30 transition-colors hover:border-white/70"
                   >
                     <Facebook />
                   </a>
@@ -277,12 +277,12 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
       </section>
 
       <footer className="border-t border-white/10 bg-brand text-brand-contrast/80">
-        <div className={`${wrap} flex flex-col items-center justify-between gap-4 py-8 text-[14px] sm:flex-row`}>
+        <div className={`${wrap} flex flex-col items-center justify-between gap-4 py-8 text-[14.5px] sm:flex-row`}>
           <Logo config={config} variant="light" className="h-12" />
           <p>
             © {config.venue.name}, {config.venue.location}
           </p>
-          <nav className="flex gap-5">
+          <nav className="flex gap-6">
             <a href={config.venue.privacyPolicyUrl ?? "/privacy"} className="hover:text-brand-contrast hover:underline">
               Privacy
             </a>

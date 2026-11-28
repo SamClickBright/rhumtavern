@@ -34,80 +34,73 @@ function radioHandlers({ value, modality, onPick }: Pick<BaseProps, "value" | "m
 }
 
 const focusRing =
-  "has-focus-visible:ring-2 has-focus-visible:ring-accent has-focus-visible:ring-offset-2 has-focus-visible:ring-offset-canvas";
+  "has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand";
 
-function Tick({ checked, className }: { checked: boolean; className?: string }) {
+/** Round radio marker: empty ring, or filled night-green with a tick. */
+function Marker({ checked }: { checked: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-full border transition-colors duration-300",
-        checked ? "border-accent bg-accent text-accent-contrast" : "border-line bg-surface",
-        className,
+        "grid size-[22px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-200",
+        checked ? "border-brand bg-brand text-brand-contrast" : "border-ink/30 bg-surface",
       )}
     >
-      {checked ? <Check width={14} height={14} className="animate-pop" /> : null}
+      {checked ? <Check width={13} height={13} className="animate-pop" /> : null}
     </span>
   );
 }
 
 /* --------------------------------- photo card -------------------------------- */
 
+/** Photo on top, label underneath: the label stays readable on any photo. */
 export function ImageChoice({
   label,
   description,
   image,
   sizes,
+  eager,
   ...base
-}: BaseProps & { label: string; description?: string; image: { src: string; alt: string }; sizes: string }) {
+}: BaseProps & {
+  label: string;
+  description?: string;
+  image: { src: string; alt: string };
+  sizes: string;
+  eager?: boolean;
+}) {
   const { checked, name, value } = base;
   return (
-    <label
-      className={cn(
-        "group relative isolate block aspect-[4/5] cursor-pointer select-none overflow-hidden rounded-[20px] bg-brand shadow-sm transition-all duration-500 ease-out-soft sm:aspect-square",
-        checked
-          ? "shadow-[0_18px_40px_-18px_var(--c-brand)] ring-2 ring-accent ring-offset-2 ring-offset-canvas"
-          : "hover:-translate-y-1 hover:shadow-xl",
-        focusRing,
-      )}
-    >
+    <label className={cn("group block cursor-pointer select-none rounded-[18px]", focusRing)}>
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
-      <Image
-        src={image.src}
-        alt=""
-        fill
-        sizes={sizes}
-        className={cn(
-          "-z-10 object-cover transition-transform duration-[1.2s] ease-out-soft",
-          checked ? "scale-110" : "group-hover:scale-105",
-        )}
-      />
       <span
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-brand from-0% via-brand/80 via-50% to-brand/10 to-85%"
-      />
-      <span className="absolute inset-x-0 bottom-0 p-3.5 text-brand-contrast [text-shadow:0_1px_12px_rgb(0_0_0/0.35)] sm:p-4">
-        <span className="block font-display text-[1.28rem] leading-[1.1] font-semibold tracking-[-0.01em] sm:text-[1.45rem] xl:text-[1.24rem]">
-          {label}
-        </span>
-        {description ? (
-          <span className="mt-1 block text-[13.5px] leading-snug text-brand-contrast/95 sm:text-[14px] xl:text-[13.5px]">
-            {description}
+        className={cn(
+          "relative block aspect-[4/3] overflow-hidden rounded-[14px] bg-accent-soft/40 transition-shadow duration-200",
+          checked ? "shadow-[0_0_0_2px_var(--c-background),0_0_0_4px_var(--c-brand)]" : "",
+        )}
+      >
+        <Image
+          src={image.src}
+          alt=""
+          fill
+          sizes={sizes}
+          loading={eager ? "eager" : "lazy"}
+          className={cn("object-cover transition-[filter] duration-200", !checked && "group-hover:brightness-[1.06]")}
+        />
+        {checked ? (
+          <span className="absolute top-2.5 right-2.5 grid size-7 animate-pop place-items-center rounded-full bg-brand text-brand-contrast">
+            <Check width={15} height={15} />
           </span>
         ) : null}
       </span>
-      <Tick
-        checked={checked}
-        className={cn(
-          "absolute top-3 right-3 backdrop-blur-sm",
-          !checked && "border-white/50 bg-white/15",
-        )}
-      />
+      <span className="mt-2.5 block px-0.5 text-[16.5px] leading-snug font-semibold text-ink">{label}</span>
+      {description ? (
+        <span className="mt-0.5 block px-0.5 text-[14.5px] leading-snug text-muted">{description}</span>
+      ) : null}
     </label>
   );
 }
 
-/* ---------------------------------- text tile --------------------------------- */
+/* ---------------------------------- text row ---------------------------------- */
 
 export function TileChoice({
   label,
@@ -120,48 +113,60 @@ export function TileChoice({
   return (
     <label
       className={cn(
-        "group relative flex cursor-pointer select-none items-center gap-4 rounded-2xl border text-left transition-all duration-300 ease-out-soft",
-        compact ? "min-h-14 px-4 py-3" : "min-h-[68px] px-4 py-3.5 sm:px-5",
+        "relative flex cursor-pointer select-none items-center gap-4 rounded-xl border text-left transition-colors duration-200",
+        compact ? "min-h-[58px] px-4 py-3" : "min-h-[66px] px-4 py-3.5 sm:px-5",
         checked
-          ? "border-accent bg-[color-mix(in_srgb,var(--c-accent-soft)_26%,var(--c-surface))] shadow-[0_12px_32px_-18px_var(--c-accent)]"
-          : "border-line bg-surface hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--c-accent)_55%,var(--c-border))] hover:shadow-[0_10px_24px_-18px_var(--c-brand)]",
+          ? "border-brand bg-[color-mix(in_srgb,var(--c-accent-soft)_42%,var(--c-surface))]"
+          : "border-line bg-surface hover:border-ink/35",
         focusRing,
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-snug font-semibold text-ink sm:text-[18px]">{label}</span>
+        <span className="block text-[17px] leading-snug font-semibold text-ink">{label}</span>
         {description ? <span className="mt-0.5 block text-[15px] leading-snug text-muted">{description}</span> : null}
       </span>
-      <Tick checked={checked} />
+      <Marker checked={checked} />
     </label>
   );
 }
 
-/* ---------------------------------- day chip ---------------------------------- */
+/* ------------------------------- calendar block -------------------------------- */
 
-export function ChipChoice({
+/** A tear-off calendar block: weekday, big date, month. */
+export function DateChoice({
   top,
+  main,
   bottom,
+  wide,
   className,
   ...base
-}: BaseProps & { top: string; bottom: string; className?: string }) {
+}: BaseProps & { top: string; main: string; bottom: string; wide?: boolean; className?: string }) {
   const { checked, name, value } = base;
   return (
     <label
       className={cn(
-        "relative flex min-h-[76px] cursor-pointer select-none flex-col items-center justify-center rounded-2xl border px-2 py-3 text-center transition-all duration-300 ease-out-soft",
-        checked
-          ? "border-brand bg-brand text-brand-contrast shadow-[0_14px_30px_-16px_var(--c-brand)]"
-          : "border-line bg-surface text-ink hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--c-accent)_55%,var(--c-border))]",
+        "relative flex cursor-pointer select-none flex-col items-center justify-center rounded-xl border px-2 text-center transition-colors duration-200",
+        wide ? "min-h-[64px] py-3" : "min-h-[92px] py-3",
+        checked ? "border-brand bg-brand text-brand-contrast" : "border-line bg-surface text-ink hover:border-ink/35",
         focusRing,
         className,
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
-      <span className="text-[16.5px] font-semibold">{top}</span>
-      <span className={cn("mt-0.5 text-[14px]", checked ? "text-brand-contrast/85" : "text-muted")}>{bottom}</span>
+      {top ? (
+        <span className={cn("text-[14px] font-semibold", checked ? "text-brand-contrast/85" : "text-muted")}>{top}</span>
+      ) : null}
+      <span
+        className={cn(
+          "tabular leading-none",
+          wide ? "text-[17px] font-semibold" : "mt-1 font-display text-[1.9rem] font-medium",
+        )}
+      >
+        {main}
+      </span>
+      <span className={cn("mt-1 text-[14px]", checked ? "text-brand-contrast/85" : "text-muted")}>{bottom}</span>
     </label>
   );
 }
@@ -176,7 +181,7 @@ export function ScaleMeter({ level, max, active }: { level: number; max: number;
         <span
           key={i}
           className={cn(
-            "w-[4px] rounded-full transition-colors duration-300",
+            "w-[4px] rounded-full transition-colors duration-200",
             i < level ? (active ? "bg-brand" : "bg-accent") : "bg-line",
           )}
           style={{ height: `${28 + (i / Math.max(max - 1, 1)) * 72}%` }}

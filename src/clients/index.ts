@@ -17,14 +17,17 @@ export function getClientConfig(): ClientConfig {
   if (cached) return cached;
 
   const requested = process.env.CLIENT_ID?.trim();
-  if (!requested && process.env.VERCEL) {
+  const ids = Object.keys(clients);
+  // With one client registered there's nothing to choose, so CLIENT_ID is optional.
+  // With several, a deploy must say which one, so a page never shows the wrong venue.
+  if (!requested && process.env.VERCEL && ids.length > 1) {
     throw new Error(
       "CLIENT_ID is not set. Add it in Vercel → Settings → Environment Variables " +
-        `(one of: ${Object.keys(clients).join(", ")}).`,
+        `(one of: ${ids.join(", ")}).`,
     );
   }
 
-  const id = requested || LOCAL_DEFAULT;
+  const id = requested || (ids.length === 1 ? ids[0] : LOCAL_DEFAULT);
   const config = clients[id];
   if (!config) {
     throw new Error(

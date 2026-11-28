@@ -15,6 +15,10 @@
   --color-ink: var(--c-text);
   --color-muted: var(--c-muted);
   --color-line: var(--c-border);
+  --color-panel: var(--c-panel);
+  --color-panel-contrast: var(--c-panel-contrast);
+  --color-panel-accent: var(--c-panel-accent);
+  --color-danger: var(--c-danger);
 
   --font-display: var(--ff-display), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
@@ -95,14 +99,32 @@
   .btn-primary:hover:not(:disabled) {
     background: color-mix(in srgb, var(--c-brand) 86%, var(--c-accent));
   }
-  /* Primary action on the dark brand background. */
+  /* Primary action on the panel background. */
   .btn-light {
-    background: var(--c-brand-contrast);
-    color: var(--c-brand);
+    background: var(--c-panel-contrast);
+    color: var(--c-panel);
   }
   .btn-light:hover {
-    background: color-mix(in srgb, var(--c-brand-contrast) 88%, var(--c-accent));
+    background: color-mix(in srgb, var(--c-panel-contrast) 88%, var(--c-accent));
   }
+
+  /* Statement line: label, dotted leader, value. */
+  .leader {
+    flex: 1;
+    min-width: 1.5rem;
+    border-bottom: 2px dotted color-mix(in srgb, currentColor 45%, transparent);
+    transform: translateY(-0.3em);
+  }
+}
+
+/*
+ * Bricolage headings: heavy and a little condensed. Unlayered on purpose, so it
+ * wins over the font-medium / tracking utilities the components set for serifs.
+ */
+html[data-display="bricolage"] .font-display {
+  font-weight: 760;
+  font-variation-settings: "wdth" 84;
+  letter-spacing: -0.012em;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -10,13 +10,24 @@ export type LeadOutcome = "qualified" | "needs_review" | "not_suitable";
 
 export type FunnelStepId = "event" | "guests" | "date" | "budget" | "callback" | "contact";
 
-export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces";
-export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans";
+/** Serif display faces, plus Bricolage: a heavy, slightly condensed grotesque for nightlife venues. */
+export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces" | "bricolage";
+export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans" | "bricolage";
 
 export interface ImageAsset {
   /** Absolute URL, or a path under /public (e.g. "/clients/acme/hero.jpg"). */
   src: string;
   alt: string;
+  /** CSS object-position for crops, e.g. "80% 40%". Defaults to the centre. */
+  position?: string;
+}
+
+/** One line of the statement-style panel, e.g. { label: "Venue hire", value: "£0" }. */
+export interface KeyFact {
+  label: string;
+  value: string;
+  /** Set the value in the accent colour and show this line on phones too. */
+  highlight?: boolean;
 }
 
 export interface EventTypeOption {
@@ -168,6 +179,14 @@ export interface ClientConfig {
     subheadline: string;
     /** Short trust points shown beside the funnel (3 – 4 work best). */
     trustPoints: string[];
+    /**
+     * Statement-style facts shown in the desktop panel instead of the arched
+     * photo and trust points (lines marked `highlight` also show on phones).
+     * Use it when the venue's photos are too small for the big arch.
+     */
+    keyFacts?: KeyFact[];
+    /** Dark atmospheric photo behind the desktop panel (used with `keyFacts`). */
+    panelImage?: ImageAsset;
     /** Small reassurance line under the funnel. */
     reassurance: string;
   };
@@ -191,12 +210,30 @@ export interface ClientConfig {
       text: string;
       mutedText: string;
       border: string;
+      /** Background of the side panel and footer bands. Defaults to `brand`. */
+      panel?: string;
+      /** Text on `panel`. Defaults to `brandContrast`. */
+      panelContrast?: string;
+      /** Icons and links on `panel`. Defaults to `accentSoft`. */
+      panelAccent?: string;
+      /** Error text. Defaults to a dark red that suits light backgrounds. */
+      danger?: string;
     };
     fonts: { display: DisplayFont; body: BodyFont };
+    /** "dark" for a dark page background: native controls follow. Defaults to "light". */
+    mode?: "light" | "dark";
+    /** Frame for photos below the funnel: the arched window, or a plain rounded frame. */
+    frame?: "arch" | "rounded";
   };
 
   funnel: {
     eventTypes: EventTypeOption[];
+    /**
+     * "cards": big photo cards, two per row (needs photos at least ~800px wide).
+     * "rows": one option per row with a small thumbnail, for small photos.
+     * Defaults to "cards".
+     */
+    eventLayout?: "cards" | "rows";
     guestRanges: RangeOption[];
     timeframes: TimeframeOption[];
     /** Show an "I have a date" option that reveals a date picker. */

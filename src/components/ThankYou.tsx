@@ -81,7 +81,7 @@ export function ThankYou({ config }: { config: ClientConfig }) {
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <DesktopVisual config={config} image={image}>
-        <p className="mt-8 max-w-sm text-[16px] leading-relaxed text-brand-contrast/85">
+        <p className="mt-8 max-w-sm text-[16px] leading-relaxed text-panel-contrast/85">
           {config.venue.name}, {config.venue.location}
         </p>
       </DesktopVisual>

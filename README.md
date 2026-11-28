@@ -1,4 +1,4 @@
-# Private-hire lead funnel
+# Private-hire lead funnel: The Bank, Swindon
 
 A reusable, multi-step enquiry funnel for venues. One question per screen, photo cards, auto-advance on tap, a qualification score, and delivery straight into a GoHighLevel workflow. One codebase serves many venues: each Vercel project picks a client config with `CLIENT_ID`.
 
@@ -36,7 +36,7 @@ bash scripts/api-test.sh http://localhost:3000
 
 ## Adding a new venue
 
-1. Copy `src/clients/garden-suite/` to `src/clients/<new-id>/` and edit `config.ts`.
+1. Copy `src/clients/the-bank/` to `src/clients/<new-id>/` and edit `config.ts`.
 2. Put logos/photos in `public/clients/<new-id>/` (or use URLs from the GHL media library).
 3. Register it in `src/clients/index.ts`.
 4. New Vercel project from the same repo, with `CLIENT_ID=<new-id>` and that venue's `GHL_WEBHOOK_URL`.
@@ -49,9 +49,9 @@ The build fails with a clear message if a config is wrong (duplicate ids, bad co
 | --- | --- |
 | Venue | name, location, timezone, currency, website, privacy policy (optional: without one, the built-in `/privacy` notice is used) |
 | Contact | phone (display + E.164), email, address, socials |
-| Branding | light/dark logo, favicon, hero image, eyebrow, headline (`*words*` render in accent italics), subheadline, trust points, reassurance line |
-| Theme | 10 colour tokens, display + body font (pick from `src/lib/fonts.ts`) |
-| Funnel | event types (with photos), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
+| Branding | light/dark logo, favicon, hero image, eyebrow, headline (`*words*` render in accent italics), subheadline, trust points, reassurance line, optional key facts (statement-style panel instead of the arched photo) and panel background photo |
+| Theme | 10 colour tokens (+ optional panel / danger colours), display + body font (pick from `src/lib/fonts.ts`), light or dark mode, arched or rounded photo frames |
+| Funnel | event types (with photos, as big cards or thumbnail rows), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
 | Qualification | min guests, capacity, min budget, outcome for each rule, short-notice days. Event types can override min/max guests and min budget |
 | Outcome copy | headline + body for each outcome (`{firstName}` placeholder) |
 | Landing info | trust badges, about + features, how it works, gallery, FAQs, location. Shown below the funnel; each block is optional |
@@ -160,13 +160,13 @@ If a venue has no privacy policy, leave `venue.privacyPolicyUrl` out and the fun
 
 | Variable | Production | Preview |
 | --- | --- | --- |
-| `CLIENT_ID` | `garden-suite` | `garden-suite` |
+| `CLIENT_ID` | `the-bank` | `the-bank` |
 | `GHL_WEBHOOK_URL` | client's live webhook | a test workflow's webhook, or leave unset |
 | `DISABLE_TRACKING` | (unset) | `1` |
 | `META_CAPI_ACCESS_TOKEN` | token | (unset) |
-| `SITE_URL` | `https://enquire.example.co.uk` | (unset) |
+| `SITE_URL` | `https://hirethebankswindon.co.uk` | (unset) |
 
-3. Add a custom domain, e.g. `enquire.hiregardensuite.co.uk`, and point the ad campaigns at it.
+3. Add a custom domain, e.g. `hirethebankswindon.co.uk`, and point the ad campaigns at it.
 4. Submit one real test enquiry and check it arrives in the GHL workflow's execution log.
 
 ---

@@ -48,6 +48,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
   const l = config.landing ?? {};
   const c = config.contact;
   const venue = config.id;
+  const arch = (config.theme.frame ?? "arch") === "arch";
 
   return (
     <>
@@ -75,15 +76,29 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
       {l.about ? (
         <section className="border-t border-line bg-canvas py-16 sm:py-24">
           <div className={`${wrap} grid items-end gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
-            <Arch className="mx-auto aspect-[4/5] w-full max-w-[380px] lg:mx-0 lg:max-w-none">
-              <Image
-                src={l.about.image.src}
-                alt={l.about.image.alt}
-                fill
-                sizes="(min-width: 1024px) 420px, 380px"
-                className="object-cover"
-              />
-            </Arch>
+            {arch ? (
+              <Arch className="mx-auto aspect-[4/5] w-full max-w-[380px] lg:mx-0 lg:max-w-none">
+                <Image
+                  src={l.about.image.src}
+                  alt={l.about.image.alt}
+                  fill
+                  sizes="(min-width: 1024px) 420px, 380px"
+                  style={l.about.image.position ? { objectPosition: l.about.image.position } : undefined}
+                  className="object-cover"
+                />
+              </Arch>
+            ) : (
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-[20px] bg-surface">
+                <Image
+                  src={l.about.image.src}
+                  alt={l.about.image.alt}
+                  fill
+                  sizes="(min-width: 1024px) 460px, 100vw"
+                  style={l.about.image.position ? { objectPosition: l.about.image.position } : undefined}
+                  className="object-cover"
+                />
+              </div>
+            )}
             <div className="pb-2">
               <h2 className={`${h2} text-brand`}>{l.about.title}</h2>
               <p className="mt-5 max-w-[60ch] text-[18px] leading-relaxed text-muted text-pretty">{l.about.body}</p>
@@ -143,7 +158,9 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                   key={img.src}
                   className={[
                     "relative overflow-hidden bg-brand",
-                    i === 0 ? "col-span-2 aspect-[16/10] rounded-t-full lg:col-span-1 lg:row-span-2 lg:aspect-auto" : "",
+                    i === 0
+                      ? `col-span-2 aspect-[16/10] lg:col-span-1 lg:row-span-2 lg:aspect-auto ${arch ? "rounded-t-full" : "rounded-[14px]"}`
+                      : "",
                     i === 1 || i === 2 ? "aspect-square rounded-[14px] lg:aspect-auto" : "",
                     i === 3 ? "col-span-2 aspect-[16/9] rounded-[14px] lg:aspect-auto" : "",
                   ].join(" ")}
@@ -153,6 +170,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                     alt={img.alt}
                     fill
                     sizes={i === 0 || i === 3 ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 340px, 50vw"}
+                    style={img.position ? { objectPosition: img.position } : undefined}
                     className="object-cover"
                   />
                 </div>
@@ -181,11 +199,11 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         </section>
       ) : null}
 
-      <section className="bg-brand py-16 text-brand-contrast sm:py-24">
+      <section className="bg-panel py-16 text-panel-contrast sm:py-24">
         <div className={`${wrap} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-20`}>
           <div>
             <h2 className={h2}>Check availability for your date</h2>
-            <p className="mt-4 max-w-[52ch] text-[18px] leading-relaxed text-brand-contrast/90">
+            <p className="mt-4 max-w-[52ch] text-[18px] leading-relaxed text-panel-contrast/90">
               Popular dates go quickly. Answer six quick questions and we&apos;ll call you at a time that suits you.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -211,13 +229,13 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
             {l.visit ? (
               <>
                 <h3 className="font-display text-[1.75rem] leading-tight font-medium">{l.visit.title}</h3>
-                <p className="mt-2 text-[16.5px] leading-relaxed text-brand-contrast/85">{l.visit.text}</p>
+                <p className="mt-2 text-[16.5px] leading-relaxed text-panel-contrast/85">{l.visit.text}</p>
               </>
             ) : null}
             <ul className="mt-6 space-y-4 text-[16.5px]">
               {c.address ? (
                 <li className="flex gap-3">
-                  <MapPin className="mt-0.5 shrink-0 text-accent-soft" />
+                  <MapPin className="mt-0.5 shrink-0 text-panel-accent" />
                   <span>
                     {c.address}
                     {l.visit?.mapUrl ? (
@@ -225,7 +243,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                         href={l.visit.mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 block font-semibold text-accent-soft underline underline-offset-4"
+                        className="mt-1 block font-semibold text-panel-accent underline underline-offset-4"
                       >
                         Open in Google Maps
                       </a>
@@ -234,13 +252,13 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                 </li>
               ) : null}
               <li className="flex gap-3">
-                <Phone className="mt-0.5 shrink-0 text-accent-soft" />
+                <Phone className="mt-0.5 shrink-0 text-panel-accent" />
                 <CallLink href={`tel:${c.phoneHref}`} venue={venue} location="visit_card" className="tabular hover:underline">
                   {c.phone}
                 </CallLink>
               </li>
               <li className="flex gap-3">
-                <Mail className="mt-0.5 shrink-0 text-accent-soft" />
+                <Mail className="mt-0.5 shrink-0 text-panel-accent" />
                 <a href={`mailto:${c.email}`} className="break-all hover:underline">
                   {c.email}
                 </a>
@@ -276,17 +294,17 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         </div>
       </section>
 
-      <footer className="border-t border-white/10 bg-brand text-brand-contrast/80">
+      <footer className="border-t border-white/10 bg-panel text-panel-contrast/80">
         <div className={`${wrap} flex flex-col items-center justify-between gap-4 py-8 text-[14.5px] sm:flex-row`}>
           <Logo config={config} variant="light" className="h-12" />
           <p>
             © {config.venue.name}, {config.venue.location}
           </p>
           <nav className="flex gap-6">
-            <a href={config.venue.privacyPolicyUrl ?? "/privacy"} className="hover:text-brand-contrast hover:underline">
+            <a href={config.venue.privacyPolicyUrl ?? "/privacy"} className="hover:text-panel-contrast hover:underline">
               Privacy
             </a>
-            <a href={config.venue.websiteUrl} className="hover:text-brand-contrast hover:underline">
+            <a href={config.venue.websiteUrl} className="hover:text-panel-contrast hover:underline">
               Main website
             </a>
           </nav>

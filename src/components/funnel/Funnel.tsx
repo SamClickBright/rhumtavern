@@ -10,7 +10,7 @@ import { addDays, daysBetween, formatParts, isIsoDate, todayIn, upcomingCallback
 import type { LeadRequest, LeadResponse } from "@/lib/lead";
 import { metaEvent, pushEvent } from "@/lib/tracking";
 import { captureAttribution, keys, readJson, removeKey, uuid, writeJson, type StoredResult } from "@/lib/storage";
-import { DateChoice, ImageChoice, ScaleMeter, TileChoice, type Modality } from "./Choices";
+import { DateChoice, ImageChoice, ScaleMeter, Thumbnail, TileChoice, type Modality } from "./Choices";
 import { DesktopVisual, MobileHero } from "./Visual";
 
 const STEPS = ["event", "guests", "date", "budget", "callback", "contact"] as const satisfies readonly FunnelStepId[];
@@ -388,7 +388,29 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   let content: ReactNode = null;
 
-  if (id === "event") {
+  if (id === "event" && f.eventLayout === "rows") {
+    content = (
+      <fieldset>
+        <legend className="sr-only">{copy.event.title}</legend>
+        <div className="grid gap-3">
+          {f.eventTypes.map((e) => (
+            <TileChoice
+              key={e.id}
+              {...choiceBase}
+              compact={!e.image}
+              name="eventType"
+              value={e.id}
+              checked={answers.eventType === e.id}
+              label={e.label}
+              description={e.description}
+              leading={e.image ? <Thumbnail image={e.image} /> : undefined}
+              onPick={(v, adv) => pick("eventType", v, adv)}
+            />
+          ))}
+        </div>
+      </fieldset>
+    );
+  } else if (id === "event") {
     const withImages = f.eventTypes.filter((e) => e.image);
     const plain = f.eventTypes.filter((e) => !e.image);
     content = (
@@ -580,16 +602,19 @@ export function Funnel({ config }: { config: ClientConfig }) {
                 onPick={(v) => pick("callbackTime", v, false)}
               />
             ))}
-            <TileChoice
-              {...choiceBase}
-              compact
-              name="callbackTime"
-              value="any"
-              checked={answers.callbackTime === "any"}
-              label="Any time"
-              description="We'll call when we can"
-              onPick={(v) => pick("callbackTime", v, false)}
-            />
+            {/* Full width when it would otherwise sit alone in half a row. */}
+            <div className={f.callback.slots.length % 2 === 0 ? "col-span-2" : undefined}>
+              <TileChoice
+                {...choiceBase}
+                compact
+                name="callbackTime"
+                value="any"
+                checked={answers.callbackTime === "any"}
+                label="Any time"
+                description="We'll call when we can"
+                onPick={(v) => pick("callbackTime", v, false)}
+              />
+            </div>
           </div>
         </fieldset>
       </div>
@@ -836,7 +861,7 @@ function ProgressBar({ current, total, currentDone }: { current: number; total: 
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-2 flex items-start gap-1.5 text-[14.5px] font-medium text-[#9b1c1c]">
+    <p id={id} className="mt-2 flex items-start gap-1.5 text-[14.5px] font-medium text-danger">
       <Alert width={16} height={16} className="mt-0.5 shrink-0" />
       {children}
     </p>
@@ -892,7 +917,7 @@ function Field({
         aria-describedby={describedBy}
         className={cn(
           "mt-1.5 block h-14 w-full rounded-xl border bg-surface px-4 text-[16px] text-ink transition-[border-color,box-shadow] outline-none focus:border-accent focus:ring-4 focus:ring-accent/15",
-          error ? "border-[#9b1c1c]/60" : "border-line",
+          error ? "border-danger/60" : "border-line",
         )}
       />
       {error ? (

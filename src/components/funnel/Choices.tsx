@@ -64,7 +64,7 @@ export function ImageChoice({
 }: BaseProps & {
   label: string;
   description?: string;
-  image: { src: string; alt: string };
+  image: { src: string; alt: string; position?: string };
   sizes: string;
   eager?: boolean;
 }) {
@@ -84,6 +84,7 @@ export function ImageChoice({
           fill
           sizes={sizes}
           loading={eager ? "eager" : "lazy"}
+          style={image.position ? { objectPosition: image.position } : undefined}
           className={cn("object-cover transition-[filter] duration-200", !checked && "group-hover:brightness-[1.06]")}
         />
         {checked ? (
@@ -97,6 +98,23 @@ export function ImageChoice({
         <span className="mt-0.5 block px-0.5 text-[14.5px] leading-snug text-muted">{description}</span>
       ) : null}
     </label>
+  );
+}
+
+/** Small photo at the start of a row option. Sharp even from small source photos. */
+export function Thumbnail({ image }: { image: { src: string; alt: string; position?: string } }) {
+  return (
+    <span className="relative block h-[68px] w-[92px] shrink-0 overflow-hidden rounded-lg bg-accent-soft/40">
+      <Image
+        src={image.src}
+        alt=""
+        fill
+        sizes="92px"
+        loading="eager"
+        style={image.position ? { objectPosition: image.position } : undefined}
+        className="object-cover"
+      />
+    </span>
   );
 }
 

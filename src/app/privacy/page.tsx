@@ -19,7 +19,10 @@ export default function PrivacyPage() {
   const c = getClientConfig();
   const owner = c.venue.legalName ?? c.venue.name;
   const tracking = Boolean(c.tracking.gtmId || c.tracking.metaPixelId);
-  const capi = Boolean(c.tracking.metaPixelId && c.tracking.capiSendHashedContact);
+  // The pixel can live in GTM with its id only in META_PIXEL_ID, so check both.
+  const capi = Boolean(
+    (c.tracking.metaPixelId || process.env.META_PIXEL_ID) && c.tracking.capiSendHashedContact,
+  );
 
   return (
     <div className="min-h-dvh bg-canvas">

@@ -60,10 +60,20 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     "--c-text": col.text,
     "--c-muted": col.mutedText,
     "--c-border": col.border,
+    "--c-panel": col.panel ?? col.brand,
+    "--c-panel-contrast": col.panelContrast ?? col.brandContrast,
+    "--c-panel-accent": col.panelAccent ?? col.accentSoft,
+    "--c-danger": col.danger ?? "#9b1c1c",
+    colorScheme: c.theme.mode === "dark" ? "dark" : "light",
   } as CSSProperties;
 
   return (
-    <html lang="en-GB" className={`${fontClasses(c.theme.fonts)} antialiased`} style={vars}>
+    <html
+      lang="en-GB"
+      data-display={c.theme.fonts.display}
+      className={`${fontClasses(c.theme.fonts)} antialiased`}
+      style={vars}
+    >
       <body className="min-h-dvh bg-canvas font-sans text-ink">
         {trackingEnabled ? <GtmNoScript tracking={c.tracking} /> : null}
         {children}

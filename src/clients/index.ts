@@ -1,15 +1,15 @@
 import type { ClientConfig } from "@/config/types";
-import gardenSuite from "./garden-suite/config";
+import theBank from "./the-bank/config";
 
 /**
  * Register every client here. Each Vercel project picks one with the
  * CLIENT_ID env var, so one codebase serves many venues.
  */
 const clients: Record<string, ClientConfig> = {
-  [gardenSuite.id]: gardenSuite,
+  [theBank.id]: theBank,
 };
 
-const LOCAL_DEFAULT = gardenSuite.id;
+const LOCAL_DEFAULT = theBank.id;
 
 let cached: ClientConfig | null = null;
 
@@ -72,7 +72,8 @@ function validateConfig(c: ClientConfig) {
     problems.push("callback.daysToShow: use 1 – 14");
 
   for (const [key, value] of Object.entries(c.theme.colors)) {
-    if (!/^#[0-9a-fA-F]{6}$/.test(value)) problems.push(`theme.colors.${key}: use a 6-digit hex colour`);
+    if (value !== undefined && !/^#[0-9a-fA-F]{6}$/.test(value))
+      problems.push(`theme.colors.${key}: use a 6-digit hex colour`);
   }
 
   if (!/^\+\d{8,15}$/.test(c.contact.phoneHref))

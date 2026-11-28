@@ -110,30 +110,30 @@ export function ThankYou({ config }: { config: ClientConfig }) {
               </svg>
             </span>
 
-            <p className="mt-8 text-[12px] font-semibold tracking-[0.2em] text-muted uppercase">Enquiry received</p>
-            <h1 className="mt-2.5 font-display text-[2.4rem] leading-[1.02] font-medium tracking-[-0.01em] text-brand text-balance sm:text-[3.1rem]">
+            <p className="mt-8 text-[13px] font-semibold tracking-[0.16em] text-muted uppercase">Enquiry received</p>
+            <h1 className="mt-2.5 font-display text-[2.3rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance sm:text-[2.9rem]">
               {headline}
             </h1>
-            <p className="mt-4 text-[16px] leading-relaxed text-muted text-pretty">{body}</p>
+            <p className="mt-4 text-[17.5px] leading-relaxed text-muted text-pretty">{body}</p>
 
             {showCallback ? (
               <div className="mt-8 animate-fade-up rounded-2xl border border-line bg-surface p-5 shadow-[0_18px_40px_-28px_var(--c-brand)]">
-                <p className="text-[12px] font-semibold tracking-[0.18em] text-muted uppercase">Your call</p>
+                <p className="text-[13px] font-semibold tracking-[0.14em] text-muted uppercase">Your call</p>
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                  <p className="flex items-center gap-3 text-[15px] font-semibold text-ink">
+                  <p className="flex items-center gap-3 text-[16px] font-semibold text-ink">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-brand">
                       <Calendar width={18} height={18} />
                     </span>
                     {dayLabel}
                   </p>
-                  <p className="flex items-center gap-3 text-[15px] font-semibold text-ink">
+                  <p className="flex items-center gap-3 text-[16px] font-semibold text-ink">
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-canvas text-brand">
                       <Clock width={18} height={18} />
                     </span>
                     {timeLabel}
                   </p>
                 </div>
-                <p className="mt-4 border-t border-line pt-4 text-[13.5px] text-muted">
+                <p className="mt-4 border-t border-line pt-4 text-[14.5px] text-muted">
                   We&apos;ll call from <span className="font-semibold text-ink">{config.contact.phone}</span>. Save
                   it so you know it&apos;s us.
                 </p>
@@ -157,8 +157,8 @@ export function ThankYou({ config }: { config: ClientConfig }) {
                       {i === 0 ? <Check width={14} height={14} /> : i + 1}
                     </span>
                     <div>
-                      <p className="text-[15px] font-semibold text-ink">{s.title}</p>
-                      <p className="text-[14px] text-muted">{s.text}</p>
+                      <p className="text-[16.5px] font-semibold text-ink">{s.title}</p>
+                      <p className="text-[15px] text-muted">{s.text}</p>
                     </div>
                   </li>
                 ))}
@@ -169,19 +169,19 @@ export function ThankYou({ config }: { config: ClientConfig }) {
               <a
                 href={`tel:${config.contact.phoneHref}`}
                 onClick={() => pushEvent("click_to_call", { venue: config.id, location: "thank_you" })}
-                className="btn-accent inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-bold shadow-[0_14px_30px_-12px_var(--c-accent)] transition hover:brightness-105"
+                className="btn-accent inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[16px] font-bold shadow-[0_14px_30px_-12px_var(--c-accent)] transition hover:brightness-105"
               >
                 <Phone width={18} height={18} /> Call {config.contact.phone}
               </a>
               <a
                 href={`mailto:${config.contact.email}`}
-                className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 text-[15px] font-semibold text-brand transition hover:border-accent"
+                className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-line bg-surface px-6 text-[16px] font-semibold text-brand transition hover:border-accent"
               >
                 <Mail width={18} height={18} /> Email us
               </a>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-[14px]">
+            <div className="mt-8 flex flex-wrap items-center justify-between gap-4 text-[15px]">
               <a
                 href={config.venue.websiteUrl}
                 className="inline-flex items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline"

@@ -91,3 +91,70 @@ export const Sparkle = (p: IconProps) => (
     <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
   </svg>
 );
+
+export const Users = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <circle cx="9" cy="8" r="3.2" />
+    <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+    <path d="M15.5 5.2a3 3 0 0 1 0 5.6M17.5 19a5.5 5.5 0 0 0-2.4-4.5" />
+  </svg>
+);
+
+export const Car = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 16V11l2-5h10l2 5v5" />
+    <path d="M3.5 16h17v2.5h-17zM5 11h14" />
+    <circle cx="7.5" cy="13.5" r=".6" fill="currentColor" />
+    <circle cx="16.5" cy="13.5" r=".6" fill="currentColor" />
+  </svg>
+);
+
+export const Leaf = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 19c0-8 5-13 14-14-.5 9-5.5 14-13 14" />
+    <path d="M5 19c3-4 6-6.5 9.5-8.5" />
+  </svg>
+);
+
+export const Music = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M9 18V6l11-2v12" />
+    <circle cx="6.5" cy="18" r="2.5" />
+    <circle cx="17.5" cy="16" r="2.5" />
+  </svg>
+);
+
+export const Utensils = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M6 3v7a2 2 0 0 0 4 0V3M8 10v11" />
+    <path d="M17 21V3c-2 1.5-3 4-3 7s1 4 3 4" />
+  </svg>
+);
+
+export const Wallet = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3" />
+    <rect x="4" y="8" width="16" height="11" rx="2" />
+    <circle cx="16" cy="13.5" r="1" fill="currentColor" />
+  </svg>
+);
+
+export const Plus = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const Instagram = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="5" />
+    <circle cx="12" cy="12" r="4" />
+    <circle cx="17.2" cy="6.8" r=".7" fill="currentColor" />
+  </svg>
+);
+
+export const Facebook = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M14.5 8H17V4.5h-2.5A4 4 0 0 0 10.5 8.5V11H8v3.5h2.5V21H14v-6.5h2.6l.4-3.5h-3V9a1 1 0 0 1 1-1z" />
+  </svg>
+);

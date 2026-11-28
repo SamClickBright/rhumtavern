@@ -20,7 +20,6 @@ const config: ClientConfig = {
     countryCode: "GB",
     phoneCountryCode: "44",
     websiteUrl: "https://hiregardensuite.co.uk",
-    privacyPolicyUrl: "https://hiregardensuite.co.uk/privacy-policy",
   },
 
   contact: {
@@ -28,8 +27,8 @@ const config: ClientConfig = {
     phoneHref: "+441792981444",
     email: "events@gardensuite.co.uk",
     address: "Bryntirion Road, Swansea SA4 9DY",
-    instagramUrl: "https://www.instagram.com/",
-    facebookUrl: "https://www.facebook.com/",
+    instagramUrl: "https://www.instagram.com/gardensuiteswansea/",
+    facebookUrl: "https://www.facebook.com/profile.php?id=61588995937658",
   },
 
   branding: {
@@ -72,11 +71,11 @@ const config: ClientConfig = {
       accentContrast: "#062111",
       background: "#FAF7EE",
       surface: "#FFFFFF",
-      text: "#132419",
-      mutedText: "#56635A",
-      border: "#E3DCCB",
+      text: "#0E1C13",
+      mutedText: "#3F4B43",
+      border: "#D6CDB8",
     },
-    fonts: { display: "cormorant", body: "manrope" },
+    fonts: { display: "fraunces", body: "inter" },
   },
 
   funnel: {
@@ -216,6 +215,78 @@ const config: ClientConfig = {
     metaPixelId: "1157625476942717",
     conversionOutcomes: ["qualified", "needs_review"],
     capiSendHashedContact: true,
+  },
+
+  landing: {
+    badges: [
+      { icon: "users", label: "Up to 140 guests" },
+      { icon: "car", label: "Parking on site" },
+      { icon: "leaf", label: "Private gardens" },
+      { icon: "music", label: "Bring your own DJ" },
+    ],
+    about: {
+      eyebrow: "The venue",
+      title: "A countryside feel, minutes from Swansea",
+      body: "A private garden venue in Pontlliw, wrapped in greenery and built for celebrations. One beautiful space for wedding receptions, milestone birthdays, christenings, Christmas parties and corporate events.",
+      image: {
+        src: `${FILES}/6b002110d40dd206173dda5d/gs-n-gal2.jpg`,
+        alt: "Blossom tree and round tables dressed for an event at the Garden Suite",
+      },
+      features: [
+        { icon: "users", title: "Up to 140 guests", text: "Intimate or large, the room works for both." },
+        { icon: "leaf", title: "Gardens all around", text: "Lush greenery for arrivals, photos and fresh air." },
+        { icon: "utensils", title: "Menus to suit your guests", text: "Indian, Mediterranean, Continental, British or a mix." },
+        { icon: "wallet", title: "Tailored to your budget", text: "Packages built around your numbers and spend." },
+      ],
+    },
+    howItWorks: {
+      title: "Three simple steps to your date",
+      steps: [
+        { title: "Tell us about your event", text: "Six quick questions above. It takes under two minutes." },
+        { title: "We call you when it suits", text: "At the day and time you picked, to check your date and talk through plans." },
+        { title: "Get your tailored package", text: "Built around your menu, guest numbers and budget." },
+      ],
+    },
+    gallery: {
+      title: "The room, the gardens, the moments",
+      images: [
+        { src: `${FILES}/6b002110306ac23751259b37/gs-n-gal1.jpg`, alt: "Stone terrace beside the conservatory at dusk" },
+        { src: `${CDN}/6aec707bad7ec4802b98da80.jpg`, alt: "Round tables dressed for a wedding reception" },
+        { src: `${FILES}/6b002110d50d9db79618acd9/gs-n-gal4.jpg`, alt: "Lawn and stone paving in the grounds" },
+        { src: `${FILES}/6b002112306ac23751259b7b/gs-n-gal8.jpg`, alt: "Table setting with glasses, menu card and sage runner" },
+      ],
+    },
+    faqs: {
+      title: "Questions, answered",
+      items: [
+        {
+          question: "How many guests can the Garden Suite hold?",
+          answer: "Up to 140 seated. Tell us your numbers and we'll help you plan the layout.",
+        },
+        { question: "Is there parking?", answer: "Yes, there is parking on site." },
+        {
+          question: "What food can we have?",
+          answer: "Choose Indian, Mediterranean & Greek, Continental or British, or mix cuisines across courses. Every menu is shaped around your guests and budget.",
+        },
+        {
+          question: "Can we bring our own DJ or decorations?",
+          answer: "Yes. Bring your own DJ, entertainment and décor. Tell us what you need and we'll confirm the set-up.",
+        },
+        {
+          question: "Can we hold our wedding ceremony here?",
+          answer: "We host wedding receptions and celebrations. Ask us about ceremony options when we call.",
+        },
+        {
+          question: "How does pricing work?",
+          answer: "Every event is different, so we build a package around your guest numbers, menu and budget. Answer the questions above and we'll talk it through on the call.",
+        },
+      ],
+    },
+    visit: {
+      title: "Find us in Pontlliw",
+      text: "Bryntirion Road, Pontlliw, with parking on site. Ask us for directions when we call.",
+      mapUrl: "https://www.google.com/maps/search/?api=1&query=The+Garden+Suite+Bryntirion+Road+Swansea+SA4+9DY",
+    },
   },
 
   seo: {

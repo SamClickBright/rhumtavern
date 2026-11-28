@@ -86,6 +86,39 @@ export interface QualificationRules {
   shortNotice: LeadOutcome;
 }
 
+export type InfoIcon =
+  | "users"
+  | "car"
+  | "leaf"
+  | "music"
+  | "utensils"
+  | "wallet"
+  | "pin"
+  | "sparkle"
+  | "calendar"
+  | "clock"
+  | "phone";
+
+/**
+ * Short venue information shown below the funnel. Every block is optional and
+ * only renders when present. Keep it brief: the funnel is the main event.
+ */
+export interface LandingContent {
+  /** Band of 3 – 4 short facts right under the funnel. */
+  badges?: { icon: InfoIcon; label: string }[];
+  about?: {
+    eyebrow?: string;
+    title: string;
+    body: string;
+    image: ImageAsset;
+    features: { icon: InfoIcon; title: string; text: string }[];
+  };
+  howItWorks?: { title: string; steps: { title: string; text: string }[] };
+  gallery?: { title: string; images: ImageAsset[] };
+  faqs?: { title: string; items: { question: string; answer: string }[] };
+  visit?: { title: string; text: string; mapUrl?: string };
+}
+
 export interface ClientConfig {
   /** Must match the folder name and the CLIENT_ID env var. */
   id: string;
@@ -104,7 +137,10 @@ export interface ClientConfig {
     phoneCountryCode: string;
     /** Main website, used for "Back to website" links. */
     websiteUrl: string;
-    privacyPolicyUrl: string;
+    /** The venue's own privacy policy. Leave out to use the built-in /privacy page. */
+    privacyPolicyUrl?: string;
+    /** Legal name of the business, shown on the built-in privacy page. Defaults to `name`. */
+    legalName?: string;
   };
 
   contact: {
@@ -203,6 +239,9 @@ export interface ClientConfig {
      */
     capiSendHashedContact: boolean;
   };
+
+  /** Venue information shown below the funnel. */
+  landing?: LandingContent;
 
   seo: {
     title: string;

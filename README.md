@@ -47,13 +47,14 @@ The build fails with a clear message if a config is wrong (duplicate ids, bad co
 
 | Area | Fields |
 | --- | --- |
-| Venue | name, location, timezone, currency, website, privacy policy |
+| Venue | name, location, timezone, currency, website, privacy policy (optional: without one, the built-in `/privacy` notice is used) |
 | Contact | phone (display + E.164), email, address, socials |
 | Branding | light/dark logo, favicon, hero image, eyebrow, headline (`*words*` render in accent italics), subheadline, trust points, reassurance line |
 | Theme | 10 colour tokens, display + body font (pick from `src/lib/fonts.ts`) |
 | Funnel | event types (with photos), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
 | Qualification | min guests, capacity, min budget, outcome for each rule, short-notice days. Event types can override min/max guests and min budget |
 | Outcome copy | headline + body for each outcome (`{firstName}` placeholder) |
+| Landing info | trust badges, about + features, how it works, gallery, FAQs, location. Shown below the funnel; each block is optional |
 | Tracking | GTM id + optional first-party origin, Meta Pixel id, Consent Mode default, which outcomes count as conversions, hashed contact data for CAPI |
 | SEO | title, description, noindex |
 
@@ -131,6 +132,10 @@ Conversion events fire once per enquiry: refreshing or revisiting `/thank-you` d
 Set `tracking.gtmId`. For a first-party or server-side container that serves `gtm.js`, set `tracking.gtmOrigin` (e.g. `https://sst.example.co.uk`). `tracking.consentDefault` sends a Consent Mode v2 default before GTM loads; leave it out if a CMP inside GTM handles consent.
 
 ---
+
+## Privacy notice
+
+If a venue has no privacy policy, leave `venue.privacyPolicyUrl` out and the funnel links to a built-in `/privacy` page generated from the config (who you are, what's collected, who it's shared with, rights, ICO for UK venues). It adapts to the tracking settings. **Have the venue review it** before going live; it's a plain-English starting point, not legal advice.
 
 ## Security and reliability
 

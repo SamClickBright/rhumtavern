@@ -84,14 +84,14 @@ export function ImageChoice({
       />
       <span
         aria-hidden
-        className="absolute inset-0 -z-10 bg-gradient-to-t from-brand from-0% via-brand/75 via-45% to-brand/0 to-80%"
+        className="absolute inset-0 -z-10 bg-gradient-to-t from-brand from-0% via-brand/80 via-50% to-brand/10 to-85%"
       />
       <span className="absolute inset-x-0 bottom-0 p-3.5 text-brand-contrast [text-shadow:0_1px_12px_rgb(0_0_0/0.35)] sm:p-4">
-        <span className="block font-display text-[1.35rem] leading-[1.05] font-medium sm:text-[1.6rem]">
+        <span className="block font-display text-[1.28rem] leading-[1.1] font-semibold tracking-[-0.01em] sm:text-[1.45rem] xl:text-[1.24rem]">
           {label}
         </span>
         {description ? (
-          <span className="mt-1 block text-[12px] leading-snug text-brand-contrast/75 sm:text-[13px]">
+          <span className="mt-1 block text-[13.5px] leading-snug text-brand-contrast/95 sm:text-[14px] xl:text-[13.5px]">
             {description}
           </span>
         ) : null}
@@ -131,8 +131,8 @@ export function TileChoice({
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block text-[16px] leading-snug font-semibold text-ink sm:text-[17px]">{label}</span>
-        {description ? <span className="mt-0.5 block text-[13.5px] leading-snug text-muted">{description}</span> : null}
+        <span className="block text-[17px] leading-snug font-semibold text-ink sm:text-[18px]">{label}</span>
+        {description ? <span className="mt-0.5 block text-[15px] leading-snug text-muted">{description}</span> : null}
       </span>
       <Tick checked={checked} />
     </label>
@@ -160,8 +160,8 @@ export function ChipChoice({
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
-      <span className="text-[15px] font-semibold">{top}</span>
-      <span className={cn("mt-0.5 text-[12.5px]", checked ? "text-brand-contrast/75" : "text-muted")}>{bottom}</span>
+      <span className="text-[16.5px] font-semibold">{top}</span>
+      <span className={cn("mt-0.5 text-[14px]", checked ? "text-brand-contrast/85" : "text-muted")}>{bottom}</span>
     </label>
   );
 }

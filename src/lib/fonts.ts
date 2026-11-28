@@ -11,8 +11,8 @@ import type { BodyFont, DisplayFont } from "@/config/types";
 /*
  * Font options a client config can pick from. Every option writes the same CSS
  * variable, and only the chosen pair's class is applied to <html>, so only the
- * chosen files are downloaded. The default pair is preloaded; if a client uses
- * a different pair, flip `preload` on theirs for the best LCP.
+ * chosen files are downloaded. Only the pair in use should have preload on
+ * (currently Fraunces + Inter); flip the flags if a client picks another pair.
  */
 
 const cormorant = Cormorant_Garamond({
@@ -21,6 +21,7 @@ const cormorant = Cormorant_Garamond({
   style: ["normal", "italic"],
   variable: "--ff-display",
   display: "swap",
+  preload: false,
 });
 
 const playfair = Playfair_Display({
@@ -34,13 +35,13 @@ const playfair = Playfair_Display({
 const fraunces = Fraunces({
   subsets: ["latin"],
   style: ["normal", "italic"],
+  axes: ["opsz"],
   variable: "--ff-display",
   display: "swap",
-  preload: false,
 });
 
-const manrope = Manrope({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
-const inter = Inter({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
+const manrope = Manrope({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
+const inter = Inter({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
 
 const display: Record<DisplayFont, { variable: string }> = { cormorant, playfair, fraunces };

@@ -10,6 +10,8 @@ const imageHosts = [
   "files.leadconnectorhq.com",
   "images.leadconnectorhq.com",
   "storage.googleapis.com",
+  // Rhum Tavern's own site, until the photos move to the GHL media library.
+  "rhumtavern.com",
 ];
 
 const frameAncestors = process.env.ALLOWED_FRAME_ANCESTORS?.trim() || "'self'";

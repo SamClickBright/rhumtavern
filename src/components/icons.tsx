@@ -139,6 +139,35 @@ export const Wallet = (p: IconProps) => (
   </svg>
 );
 
+export const Anchor = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <circle cx="12" cy="5" r="2" />
+    <path d="M12 7v14M8 10.5h8" />
+    <path d="M4.5 13.5a7.5 7.5 0 0 0 15 0" />
+    <path d="M3 15l1.5-1.5L6 15M18 15l1.5-1.5L21 15" />
+  </svg>
+);
+
+export const Star = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />
+  </svg>
+);
+
+export const Glass = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 4h14l-7 8z" />
+    <path d="M12 12v8M8 20h8" />
+  </svg>
+);
+
+export const Flame = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.8 3.2-6.2 4.2-10.3 2.6 1.9 3.6 4.4 3.3 6.6 1-.5 1.8-1.6 2.1-3 1.8 1.8 3.4 4.2 3.4 6.7 0 3.6-2.6 6.2-6.5 6.2z" />
+    <path d="M12 21c-1.6 0-2.8-1.1-2.8-2.7 0-1.8 1.6-2.8 2.8-4.6 1.2 1.8 2.8 2.8 2.8 4.6 0 1.6-1.2 2.7-2.8 2.7z" />
+  </svg>
+);
+
 export const Plus = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M12 5v14M5 12h14" />

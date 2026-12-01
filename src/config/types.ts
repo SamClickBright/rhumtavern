@@ -10,9 +10,13 @@ export type LeadOutcome = "qualified" | "needs_review" | "not_suitable";
 
 export type FunnelStepId = "event" | "guests" | "date" | "budget" | "callback" | "contact";
 
-/** Serif display faces, plus Bricolage: a heavy, slightly condensed grotesque for nightlife venues. */
-export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces" | "bricolage";
-export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans" | "bricolage";
+/**
+ * Serif display faces, plus Bricolage (a heavy, slightly condensed grotesque for
+ * nightlife venues) and Alegreya (a sturdy old-style serif with a calligraphic
+ * hand, for old-world venues).
+ */
+export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces" | "bricolage" | "alegreya";
+export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans" | "bricolage" | "alegreya-sans";
 
 export interface ImageAsset {
   /** Absolute URL, or a path under /public (e.g. "/clients/acme/hero.jpg"). */
@@ -108,7 +112,56 @@ export type InfoIcon =
   | "sparkle"
   | "calendar"
   | "clock"
-  | "phone";
+  | "phone"
+  | "anchor"
+  | "star"
+  | "glass"
+  | "flame";
+
+/**
+ * Screen shown instead of the next question when the answers so far already
+ * score `not_suitable` (e.g. a budget under the venue's lowest minimum spend).
+ * The visitor can change their answer or take one of the alternatives; no
+ * contact details are collected, so nothing reaches the CRM.
+ */
+export interface FunnelExit {
+  headline: string;
+  body: string;
+  /** Alternatives that suit a smaller budget, e.g. table bookings. First one is the main button. */
+  actions: { label: string; href: string }[];
+}
+
+/** A bookable room or hire option, shown as a framed card with its prices. */
+export interface SpaceOption {
+  name: string;
+  /** e.g. "Up to 50 guests" */
+  capacity: string;
+  description: string;
+  image: ImageAsset;
+  /** Short inclusions, e.g. "Private bar". */
+  features: string[];
+  /** Heading over the prices. Defaults to "Minimum spend". */
+  pricesLabel?: string;
+  /** e.g. { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" } */
+  prices: { when: string; price: string; per?: string }[];
+}
+
+/** One package card, e.g. "Premium, £60 a head" with what's in it. */
+export interface PackageOption {
+  name: string;
+  price: string;
+  /** e.g. "per guest" */
+  unit?: string;
+  /** What's included, one short line each. */
+  lines: string[];
+}
+
+/** A price-list row, e.g. "Resident DJ (4 hours) … £300". */
+export interface PriceRow {
+  name: string;
+  detail?: string;
+  price: string;
+}
 
 /**
  * Short venue information shown below the funnel. Every block is optional and
@@ -124,6 +177,19 @@ export interface LandingContent {
     image: ImageAsset;
     features: { icon: InfoIcon; title: string; text: string }[];
   };
+  /** Rooms / hire options with prices, as framed cards. */
+  spaces?: { title: string; intro?: string; note?: string; items: SpaceOption[] };
+  /** Food and drink packages, grouped into tabs. */
+  packages?: {
+    title: string;
+    intro?: string;
+    note?: string;
+    groups: { id: string; label: string; intro?: string; items: PackageOption[] }[];
+  };
+  /** Entertainment and add-ons as price lists. */
+  extras?: { title: string; intro?: string; note?: string; groups: { title: string; rows: PriceRow[] }[] };
+  /** Big numbers that prove popularity, e.g. { value: "4.8", label: "Google rating" }. */
+  stats?: { value: string; label: string }[];
   howItWorks?: { title: string; steps: { title: string; text: string }[] };
   gallery?: { title: string; images: ImageAsset[] };
   faqs?: { title: string; items: { question: string; answer: string }[] };
@@ -185,8 +251,14 @@ export interface ClientConfig {
      * Use it when the venue's photos are too small for the big arch.
      */
     keyFacts?: KeyFact[];
-    /** Dark atmospheric photo behind the desktop panel (used with `keyFacts`). */
+    /**
+     * Dark atmospheric photo behind the desktop panel (used with `keyFacts`).
+     * Leave out to show the photo of the occasion the visitor picks instead
+     * (needs photos at least ~1600px wide).
+     */
     panelImage?: ImageAsset;
+    /** Small icon used for bullets and the eyebrow. Defaults to "leaf". */
+    mark?: InfoIcon;
     /** Small reassurance line under the funnel. */
     reassurance: string;
   };
@@ -247,6 +319,11 @@ export interface ClientConfig {
       slots: CallbackSlot[];
     };
     qualification: QualificationRules;
+    /**
+     * Stop the funnel as soon as the answers score `not_suitable` and show this
+     * screen instead. Leave out to let every enquiry through to the contact step.
+     */
+    exit?: FunnelExit;
     outcomes: Record<LeadOutcome, OutcomeCopy>;
     /** Optional overrides for each question's title and subtitle. */
     stepCopy?: Partial<Record<FunnelStepId, { title: string; subtitle: string }>>;

@@ -1,48 +1,20 @@
 import Image from "next/image";
-import type { ComponentType, SVGProps } from "react";
-import type { ClientConfig, InfoIcon } from "@/config/types";
+import type { ClientConfig } from "@/config/types";
 import { Arch } from "./Arch";
 import { Logo } from "./Brand";
+import { ICONS, Mark } from "./Mark";
+import { PackageTabs } from "./Packages";
 import { BackToFunnel, CallLink } from "./VenueActions";
-import {
-  Calendar,
-  Car,
-  Clock,
-  Facebook,
-  Instagram,
-  Leaf,
-  Mail,
-  MapPin,
-  Music,
-  Phone,
-  Plus,
-  Sparkle,
-  Users,
-  Utensils,
-  Wallet,
-} from "./icons";
-
-const ICONS: Record<InfoIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
-  users: Users,
-  car: Car,
-  leaf: Leaf,
-  music: Music,
-  utensils: Utensils,
-  wallet: Wallet,
-  pin: MapPin,
-  sparkle: Sparkle,
-  calendar: Calendar,
-  clock: Clock,
-  phone: Phone,
-};
+import { Facebook, Instagram, Mail, MapPin, Phone, Plus, Users } from "./icons";
 
 const wrap = "mx-auto w-full max-w-6xl px-5 sm:px-8";
 const h2 = "font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-balance sm:text-[2.9rem]";
 
 /**
- * Short venue information below the funnel: key facts, about, how it works,
- * gallery, FAQs and where to find the venue. All content comes from
- * `config.landing`; each block renders only if it's configured.
+ * Venue information below the funnel: key facts, about, spaces and prices,
+ * packages, extras, gallery, how it works, FAQs and where to find the venue.
+ * All content comes from `config.landing`; each block renders only if it's
+ * configured.
  */
 export function VenueInfo({ config }: { config: ClientConfig }) {
   const l = config.landing ?? {};
@@ -52,6 +24,26 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
 
   return (
     <>
+      {l.stats?.length ? (
+        <section aria-label="Rhum Tavern in numbers" className="border-t border-line bg-surface">
+          <dl className={`${wrap} grid grid-cols-2 lg:grid-cols-4`}>
+            {l.stats.map((st, i) => (
+              <div
+                key={st.label}
+                className={`flex flex-col gap-1 py-6 lg:items-center lg:py-8 ${i % 2 === 1 ? "pl-5 lg:pl-0" : ""} ${
+                  i > 1 ? "border-t border-line lg:border-t-0" : ""
+                } ${i > 0 ? "lg:border-l lg:border-line" : ""}`}
+              >
+                <dt className="order-2 text-[15.5px] leading-snug text-muted sm:text-[16.5px]">{st.label}</dt>
+                <dd className="tabular order-1 font-display text-[2.3rem] leading-none text-brand sm:text-[2.8rem]">
+                  {st.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ) : null}
+
       {l.badges?.length ? (
         <section aria-label="Key facts" className="border-t border-line bg-surface">
           <ul className={`${wrap} grid grid-cols-2 lg:grid-cols-4`}>
@@ -115,35 +107,120 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         </section>
       ) : null}
 
-      {l.howItWorks ? (
-        <section className="border-t border-line bg-surface py-16 sm:py-24">
+      {l.spaces?.items.length ? (
+        <section id="spaces" className="border-t border-line bg-surface py-16 sm:py-24">
           <div className={wrap}>
-            <h2 className={`${h2} max-w-2xl text-brand`}>{l.howItWorks.title}</h2>
-            {/* A real sequence, so it's numbered and joined by a line. */}
-            <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-              <span
-                aria-hidden
-                className="absolute top-5 bottom-5 left-5 w-px bg-line md:top-5 md:right-[calc(33.333%-41px)] md:bottom-auto md:left-5 md:h-px md:w-auto"
-              />
-              {l.howItWorks.steps.map((s, i) => (
-                <li key={s.title} className="relative flex gap-5 md:block">
-                  <span className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full border border-brand bg-surface font-display text-[1.25rem] text-brand">
-                    {i + 1}
-                  </span>
-                  <div className="md:mt-6 md:pr-6">
-                    <p className="text-[19px] font-semibold text-ink">{s.title}</p>
-                    <p className="mt-2 max-w-[38ch] text-[16.5px] leading-relaxed text-muted">{s.text}</p>
+            <div className="max-w-2xl">
+              <h2 className={`${h2} text-brand`}>{l.spaces.title}</h2>
+              {l.spaces.intro ? (
+                <p className="mt-4 text-[18px] leading-relaxed text-muted text-pretty">{l.spaces.intro}</p>
+              ) : null}
+            </div>
+            <ul className="mt-12 grid gap-5 md:grid-cols-2 xl:gap-6">
+              {l.spaces.items.map((sp, i) => (
+                <li key={sp.name} className="ticket ticket-fill-canvas flex flex-col">
+                  <div className="relative aspect-[16/9] w-full overflow-hidden">
+                    <Image
+                      src={sp.image.src}
+                      alt={sp.image.alt}
+                      fill
+                      sizes="(min-width: 1152px) 560px, (min-width: 768px) 50vw, 100vw"
+                      loading={i < 2 ? "eager" : "lazy"}
+                      style={sp.image.position ? { objectPosition: sp.image.position } : undefined}
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="flex flex-1 flex-col px-6 pt-6 pb-7 sm:px-8">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                      <h3 className="font-display text-[1.9rem] leading-tight text-brand">{sp.name}</h3>
+                      <p className="inline-flex items-center gap-2 text-[16px] font-semibold text-ink">
+                        <Users width={18} height={18} className="text-accent" />
+                        {sp.capacity}
+                      </p>
+                    </div>
+                    <p className="mt-3 text-[16.5px] leading-relaxed text-muted text-pretty">{sp.description}</p>
+                    <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+                      {sp.features.map((feat) => (
+                        <li key={feat} className="flex items-center gap-2 text-[15.5px] text-ink">
+                          <Mark config={config} width={15} height={15} className="shrink-0 text-accent" />
+                          {feat}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-auto pt-6">
+                      <p className="text-[14.5px] font-semibold text-muted">{sp.pricesLabel ?? "Minimum spend"}</p>
+                      <dl className="mt-2 border-t border-line">
+                        {sp.prices.map((pr) => (
+                          <div key={pr.when} className="flex items-baseline gap-3 border-b border-line py-2.5">
+                            <dt className="shrink-0 text-[16.5px] font-semibold text-ink">{pr.when}</dt>
+                            <span aria-hidden className="leader text-muted" />
+                            <dd className="shrink-0 text-right">
+                              <span className="tabular font-display text-[1.45rem] leading-none text-accent">{pr.price}</span>
+                              {pr.per ? <span className="ml-2 text-[15px] text-muted">{pr.per}</span> : null}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
                   </div>
                 </li>
               ))}
-            </ol>
-            <BackToFunnel
-              venue={venue}
-              location="how_it_works"
-              className="btn-primary mt-12 inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-semibold transition-colors"
-            >
-              Check availability
-            </BackToFunnel>
+            </ul>
+            {l.spaces.note ? (
+              <p className="mt-8 max-w-[70ch] text-[15.5px] leading-relaxed text-muted">{l.spaces.note}</p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {l.packages?.groups.length ? (
+        <section className="border-t border-line bg-canvas py-16 sm:py-24">
+          <div className={wrap}>
+            <div className="max-w-2xl">
+              <h2 className={`${h2} text-brand`}>{l.packages.title}</h2>
+              {l.packages.intro ? (
+                <p className="mt-4 text-[18px] leading-relaxed text-muted text-pretty">{l.packages.intro}</p>
+              ) : null}
+            </div>
+            <PackageTabs groups={l.packages.groups} venue={venue} />
+            {l.packages.note ? (
+              <p className="mt-8 max-w-[70ch] text-[15.5px] leading-relaxed text-muted">{l.packages.note}</p>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {l.extras?.groups.length ? (
+        <section className="border-t border-line bg-surface py-16 sm:py-24">
+          <div className={`${wrap} grid gap-10 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-16`}>
+            <div>
+              <h2 className={`${h2} text-brand`}>{l.extras.title}</h2>
+              {l.extras.intro ? (
+                <p className="mt-4 text-[18px] leading-relaxed text-muted text-pretty">{l.extras.intro}</p>
+              ) : null}
+              {l.extras.note ? <p className="mt-4 text-[15.5px] leading-relaxed text-muted">{l.extras.note}</p> : null}
+            </div>
+            <div className="grid gap-x-12 gap-y-10 md:grid-cols-2">
+              {l.extras.groups.map((g) => (
+                <div key={g.title} className={g.rows.length > 5 ? "md:row-span-2" : undefined}>
+                  <h3 className="font-display text-[1.6rem] leading-tight text-brand">{g.title}</h3>
+                  <dl className="mt-3 border-t border-line">
+                    {g.rows.map((row) => (
+                      <div key={row.name} className="flex items-baseline gap-3 border-b border-line py-3">
+                        <dt className="min-w-0 text-[16.5px] leading-snug text-ink">
+                          <span className="font-semibold">{row.name}</span>
+                          {row.detail ? <span className="block text-[15px] text-muted">{row.detail}</span> : null}
+                        </dt>
+                        <span aria-hidden className="leader self-end text-muted" />
+                        <dd className="tabular shrink-0 self-end font-display text-[1.3rem] leading-none text-accent">
+                          {row.price}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       ) : null}
@@ -176,6 +253,39 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                 </div>
               ))}
             </div>
+          </div>
+        </section>
+      ) : null}
+
+      {l.howItWorks ? (
+        <section className="border-t border-line bg-surface py-16 sm:py-24">
+          <div className={wrap}>
+            <h2 className={`${h2} max-w-2xl text-brand`}>{l.howItWorks.title}</h2>
+            {/* A real sequence, so it's numbered and joined by a line. */}
+            <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+              <span
+                aria-hidden
+                className="absolute top-5 bottom-5 left-5 w-px bg-line md:top-5 md:right-[calc(33.333%-41px)] md:bottom-auto md:left-5 md:h-px md:w-auto"
+              />
+              {l.howItWorks.steps.map((s, i) => (
+                <li key={s.title} className="relative flex gap-5 md:block">
+                  <span className="relative z-10 grid size-10 shrink-0 place-items-center rounded-full border border-brand bg-surface font-display text-[1.25rem] text-brand">
+                    {i + 1}
+                  </span>
+                  <div className="md:mt-6 md:pr-6">
+                    <p className="text-[19px] font-semibold text-ink">{s.title}</p>
+                    <p className="mt-2 max-w-[38ch] text-[16.5px] leading-relaxed text-muted">{s.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <BackToFunnel
+              venue={venue}
+              location="how_it_works"
+              className="btn-primary mt-12 inline-flex h-14 items-center justify-center rounded-full px-8 text-[17px] font-semibold transition-colors"
+            >
+              Check availability
+            </BackToFunnel>
           </div>
         </section>
       ) : null}

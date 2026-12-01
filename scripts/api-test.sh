@@ -5,12 +5,12 @@ BASE=${1:-http://localhost:3000}
 ORIGIN="$BASE"
 pass=0; fail=0
 
-# Option ids from the client config (src/clients/the-bank/config.ts).
+# Option ids from the client config (src/clients/rhum-tavern/config.ts).
 EVENT=birthday; SLOT=evening
-GOOD_GUESTS=26-50; GOOD_BUDGET=500-1000; GOOD_TIME=1-3m   # a clearly qualified lead
-FEW_GUESTS=under-10; MANY_GUESTS=120-plus                  # below minimum / over capacity
-LOW_BUDGET=under-250; LOW_BUDGET_OUTCOME=needs_review      # belowMinBudget in the config
-BIG_BUDGET=2500-plus; FAR_TIME=6m-plus; MID_TIME=3-6m
+GOOD_GUESTS=20-50; GOOD_BUDGET=1500-3000; GOOD_TIME=jan-2027   # a clearly qualified lead
+FEW_GUESTS=under-20; MANY_GUESTS=150-plus                      # below minimum / over capacity
+LOW_BUDGET=under-1500; LOW_BUDGET_OUTCOME=not_suitable         # belowMinBudget in the config
+BIG_BUDGET=10000-plus; FAR_TIME=later-2027; MID_TIME=feb-mar-2027
 
 uuid() { python3 -c 'import uuid;print(uuid.uuid4())'; }
 body() { # $1 id, $2 guests, $3 budget, $4 timeframe, $5 extra json

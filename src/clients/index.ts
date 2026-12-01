@@ -1,15 +1,15 @@
 import type { ClientConfig } from "@/config/types";
-import theBank from "./the-bank/config";
+import rhumTavern from "./rhum-tavern/config";
 
 /**
  * Register every client here. Each Vercel project picks one with the
  * CLIENT_ID env var, so one codebase serves many venues.
  */
 const clients: Record<string, ClientConfig> = {
-  [theBank.id]: theBank,
+  [rhumTavern.id]: rhumTavern,
 };
 
-const LOCAL_DEFAULT = theBank.id;
+const LOCAL_DEFAULT = rhumTavern.id;
 
 let cached: ClientConfig | null = null;
 

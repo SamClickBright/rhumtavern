@@ -1,4 +1,4 @@
-# Private-hire lead funnel: The Bank, Swindon
+# Private-hire lead funnel: Rhum Tavern, Oxford Circus
 
 A reusable, multi-step enquiry funnel for venues. One question per screen, photo cards, auto-advance on tap, a qualification score, and delivery straight into a GoHighLevel workflow. One codebase serves many venues: each Vercel project picks a client config with `CLIENT_ID`.
 
@@ -36,7 +36,7 @@ bash scripts/api-test.sh http://localhost:3000
 
 ## Adding a new venue
 
-1. Copy `src/clients/the-bank/` to `src/clients/<new-id>/` and edit `config.ts`.
+1. Copy `src/clients/rhum-tavern/` to `src/clients/<new-id>/` and edit `config.ts`.
 2. Put logos/photos in `public/clients/<new-id>/` (or use URLs from the GHL media library).
 3. Register it in `src/clients/index.ts`.
 4. New Vercel project from the same repo, with `CLIENT_ID=<new-id>` and that venue's `GHL_WEBHOOK_URL`.
@@ -54,7 +54,8 @@ The build fails with a clear message if a config is wrong (duplicate ids, bad co
 | Funnel | event types (with photos, as big cards or thumbnail rows), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
 | Qualification | min guests, capacity, min budget, outcome for each rule, short-notice days. Event types can override min/max guests and min budget |
 | Outcome copy | headline + body for each outcome (`{firstName}` placeholder) |
-| Landing info | trust badges, about + features, how it works, gallery, FAQs, location. Shown below the funnel; each block is optional |
+| Landing info | stats, trust badges, about + features, spaces with prices, package menus (tabs), entertainment price lists, gallery, how it works, FAQs, location. Shown below the funnel; each block is optional |
+| Hard stop | `funnel.exit`: when the answers so far score `not_suitable`, the visitor sees this screen (alternatives + "Change my answer") instead of the next question. Nothing is sent to the CRM. Leave it out to let every enquiry through |
 | Tracking | GTM id + optional first-party origin, Meta Pixel id, Consent Mode default, which outcomes count as conversions, hashed contact data for CAPI |
 | SEO | title, description, noindex |
 
@@ -67,6 +68,8 @@ Every range the guest picks has a `min` and `max`. Against each threshold the ra
 - **borderline**: it straddles the line (e.g. "£2k – £5k" against a £3k minimum) → uses `borderline`
 
 Exact dates sooner than `minLeadDays` use `shortNotice`, and any timeframe can force an outcome (e.g. "just browsing" → `needs_review`). The worst result wins: `not_suitable` > `needs_review` > `qualified`.
+
+With `funnel.exit` set, the browser scores the answers after every step and stops at the first `not_suitable` (for Rhum Tavern: a budget under £1,500), firing a `funnel_exit` dataLayer event with the step and reason.
 
 The browser never decides: the API re-scores every submission with the server's copy of the config. Every lead goes to GHL whatever the outcome, so the venue still sees low-budget enquiries and can choose what to do with them. The visitor never sees an internal label, only the outcome copy.
 
@@ -114,6 +117,8 @@ Nothing personal ever goes into the dataLayer, the pixel or a URL: only option i
 | `funnel_view` | Funnel loads | `venue`, `resumed_at_step` |
 | `funnel_step_complete` | Each step finished | `step_id`, `step_number`, `answer` (option id) |
 | `funnel_submit_error` | Send failed | `error_type` |
+| `funnel_exit` | Answers ruled the enquiry out (`funnel.exit`) | `step_id`, `answer`, `reasons` |
+| `exit_action` | Button on the exit screen | `action` |
 | `funnel_complete` | Thank-you page, every outcome | `lead_outcome`, `event_type`, `guest_band`, `budget_band`, `timeframe`, `event_id` |
 | `generate_lead` | Thank-you page, conversion outcomes only | same + `currency` |
 | `click_to_call` | Any phone link | `location` |
@@ -160,13 +165,13 @@ If a venue has no privacy policy, leave `venue.privacyPolicyUrl` out and the fun
 
 | Variable | Production | Preview |
 | --- | --- | --- |
-| `CLIENT_ID` | `the-bank` | `the-bank` |
+| `CLIENT_ID` | `rhum-tavern` | `rhum-tavern` |
 | `GHL_WEBHOOK_URL` | client's live webhook | a test workflow's webhook, or leave unset |
 | `DISABLE_TRACKING` | (unset) | `1` |
 | `META_CAPI_ACCESS_TOKEN` | token | (unset) |
-| `SITE_URL` | `https://hirethebankswindon.co.uk` | (unset) |
+| `SITE_URL` | the funnel's domain | (unset) |
 
-3. Add a custom domain, e.g. `hirethebankswindon.co.uk`, and point the ad campaigns at it.
+3. Add a custom domain (e.g. a `hire.` subdomain of rhumtavern.com) and point the ad campaigns at it.
 4. Submit one real test enquiry and check it arrives in the GHL workflow's execution log.
 
 ---

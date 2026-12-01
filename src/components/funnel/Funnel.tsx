@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefOb
 import type { ClientConfig, FunnelStepId, ImageAsset } from "@/config/types";
 import { cn, Logo } from "@/components/Brand";
 import { Alert, ArrowLeft, Calendar, Lock, Phone, Spinner } from "@/components/icons";
+import { qualify } from "@/lib/qualification";
 import { normalisePhone, splitName, validateContact, type ContactErrors, type ContactInput } from "@/lib/contact";
 import { addDays, daysBetween, formatParts, isIsoDate, todayIn, upcomingCallbackDays } from "@/lib/dates";
 import type { LeadRequest, LeadResponse } from "@/lib/lead";
@@ -92,6 +93,8 @@ export function Funnel({ config }: { config: ClientConfig }) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [clock, setClock] = useState<{ today: string; callbackDays: string[] } | null>(null);
+  // The answers so far rule the enquiry out (see `funnel.exit`): show the exit screen.
+  const [exited, setExited] = useState(false);
 
   const session = useRef({ submissionId: "", startedAt: 0 });
   const stepRef = useRef(0);
@@ -190,6 +193,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
       setDirection(target < stepRef.current ? "back" : "forward");
       stepRef.current = target;
       focusOnStep.current = true;
+      setExited(false);
       setStep(target);
     };
     window.addEventListener("popstate", onPop);
@@ -221,12 +225,13 @@ export function Funnel({ config }: { config: ClientConfig }) {
     window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
     if (STEPS[step] === "contact") router.prefetch("/thank-you");
-  }, [step, router]);
+  }, [step, exited, router]);
 
   /* -------------------------------- navigation ------------------------------- */
 
   function goTo(target: number) {
     window.clearTimeout(advanceTimer.current);
+    setExited(false);
     arrivedAt.current = now();
     setDirection(target < stepRef.current ? "back" : "forward");
     stepRef.current = target;
@@ -239,6 +244,36 @@ export function Funnel({ config }: { config: ClientConfig }) {
     if (current >= STEPS.length - 1) return;
     const id = STEPS[current];
     const latest = answersRef.current;
+
+    // Stop here if the answers so far already rule the enquiry out. The server
+    // scores every submission again, so this is only about the visitor's time.
+    if (f.exit) {
+      const score = qualify(
+        config,
+        {
+          eventType: latest.eventType ?? "",
+          guests: latest.guests ?? "",
+          budget: latest.budget ?? "",
+          timeframe: latest.timeframe ?? "",
+          eventDate: latest.eventDate,
+        },
+        todayIn(config.venue.timezone, new Date()),
+      );
+      if (score.outcome === "not_suitable") {
+        pushEvent("funnel_exit", {
+          venue: config.id,
+          step_id: id,
+          step_number: current + 1,
+          answer: stepAnswer(id, latest),
+          reasons: score.reasons.join(","),
+        });
+        focusOnStep.current = true;
+        setDirection("forward");
+        setExited(true);
+        return;
+      }
+    }
+
     pushEvent("funnel_step_complete", {
       venue: config.id,
       step_id: id,
@@ -265,6 +300,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
   function pick<K extends keyof Answers>(field: K, value: Answers[K], advance: boolean, extra?: Partial<Answers>) {
     setAnswers((a) => ({ ...a, ...extra, [field]: value }));
     setStepError(null);
+    setExited(false);
     if (advance) {
       window.clearTimeout(advanceTimer.current);
       // Let the selection animation land before moving on.
@@ -416,7 +452,13 @@ export function Funnel({ config }: { config: ClientConfig }) {
     content = (
       <fieldset>
         <legend className="sr-only">{copy.event.title}</legend>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4 xl:grid-cols-3">
+        {/* Three across on wide screens only when the cards fill whole rows. */}
+        <div
+          className={cn(
+            "grid grid-cols-2 gap-x-3 gap-y-5 sm:gap-x-4",
+            withImages.length % 3 === 0 && "xl:grid-cols-3",
+          )}
+        >
           {withImages.map((e, i) => (
             <ImageChoice
               key={e.id}
@@ -428,7 +470,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
               label={e.label}
               description={e.description}
               image={e.image!}
-              sizes="(min-width: 1280px) 190px, (min-width: 1024px) 260px, (min-width: 640px) 290px, 50vw"
+              sizes={
+                withImages.length % 3 === 0
+                  ? "(min-width: 1280px) 190px, (min-width: 1024px) 260px, (min-width: 640px) 290px, 50vw"
+                  : "(min-width: 640px) 290px, 50vw"
+              }
               onPick={(v, adv) => pick("eventType", v, adv)}
             />
           ))}
@@ -717,6 +763,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
   }
 
   const heading = copy[id];
+  const exit = exited ? f.exit : undefined;
 
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -740,6 +787,19 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
         <div className="relative flex flex-1 flex-col px-5 pt-6 sm:px-8 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
           <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:flex-none">
+            {exit ? (
+              <ExitScreen
+                config={config}
+                exit={exit}
+                headingRef={headingRef}
+                onChange={() => {
+                  setExited(false);
+                  focusOnStep.current = true;
+                  setDirection("back");
+                }}
+              />
+            ) : (
+            <>
             <div className="flex items-center gap-4">
               <p className="tabular shrink-0 text-[15px] font-medium text-muted">
                 Question {step + 1} of {STEPS.length}
@@ -809,6 +869,8 @@ export function Funnel({ config }: { config: ClientConfig }) {
               <p className="mt-3.5 hidden text-[15px] text-muted lg:block">{config.branding.reassurance}</p>
             </footer>
             )}
+            </>
+            )}
           </div>
         </div>
       </main>
@@ -818,11 +880,77 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
 /* ----------------------------------- parts ----------------------------------- */
 
+/** Shown instead of the next question when the answers rule the enquiry out. */
+function ExitScreen({
+  config,
+  exit,
+  headingRef,
+  onChange,
+}: {
+  config: ClientConfig;
+  exit: NonNullable<ClientConfig["funnel"]["exit"]>;
+  headingRef: RefObject<HTMLHeadingElement | null>;
+  onChange: () => void;
+}) {
+  const [main, ...rest] = exit.actions;
+  return (
+    <div className="animate-step-in pt-2 pb-10 lg:pb-0">
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.75rem]"
+      >
+        {exit.headline}
+      </h2>
+      <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-muted text-pretty sm:text-[18px]">{exit.body}</p>
+
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        {main ? (
+          <a
+            href={main.href}
+            onClick={() => pushEvent("exit_action", { venue: config.id, action: main.label })}
+            className="btn-primary inline-flex h-14 items-center justify-center rounded-full px-7 text-[17px] font-semibold transition-colors"
+          >
+            {main.label}
+          </a>
+        ) : null}
+        {rest.map((a) => (
+          <a
+            key={a.href}
+            href={a.href}
+            onClick={() => pushEvent("exit_action", { venue: config.id, action: a.label })}
+            className="inline-flex h-14 items-center justify-center rounded-full border border-ink/25 bg-surface px-7 text-[17px] font-semibold text-brand transition-colors hover:border-ink/50"
+          >
+            {a.label}
+          </a>
+        ))}
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[16px]">
+        <button
+          type="button"
+          onClick={onChange}
+          className="inline-flex items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline"
+        >
+          <ArrowLeft width={17} height={17} /> Change my answer
+        </button>
+        <a
+          href={`tel:${config.contact.phoneHref}`}
+          onClick={() => pushEvent("click_to_call", { venue: config.id, location: "exit" })}
+          className="tabular inline-flex items-center gap-2 text-muted underline-offset-4 hover:text-ink hover:underline"
+        >
+          <Phone width={16} height={16} /> Or call {config.contact.phone}
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function MobileHeader({ config }: { config: ClientConfig }) {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-canvas/92 px-5 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:px-8 lg:hidden">
       <a href={config.venue.websiteUrl} aria-label={`${config.venue.name} website`}>
-        <Logo config={config} variant="dark" className="h-11" />
+        <Logo config={config} variant="dark" className="h-[52px]" preload />
       </a>
       <a
         href={`tel:${config.contact.phoneHref}`}

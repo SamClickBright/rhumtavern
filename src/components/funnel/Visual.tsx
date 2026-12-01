@@ -5,7 +5,8 @@ import { useState, type ReactNode } from "react";
 import type { ClientConfig, ImageAsset, KeyFact } from "@/config/types";
 import { Arch } from "@/components/Arch";
 import { cn, Headline, Logo } from "@/components/Brand";
-import { Leaf, MapPin, Phone } from "@/components/icons";
+import { MapPin, Phone } from "@/components/icons";
+import { Mark } from "@/components/Mark";
 import { pushEvent } from "@/lib/tracking";
 
 /** Cross-fades to a new photo whenever `image` changes (a response to the visitor's choice). */
@@ -96,18 +97,23 @@ export function DesktopVisual({
   return (
     <aside className="relative hidden lg:block">
       <div className="sticky top-0 flex h-dvh flex-col overflow-hidden bg-panel px-10 pt-9 pb-9 text-panel-contrast xl:px-14">
-        {facts && b.panelImage ? (
+        {facts ? (
           <div aria-hidden className="absolute inset-0">
             {/* 1px on phones: the panel is hidden there, so don't download a big image. */}
-            <Image
-              src={b.panelImage.src}
-              alt=""
-              fill
-              sizes="(min-width: 1024px) 50vw, 1px"
-              style={b.panelImage.position ? { objectPosition: b.panelImage.position } : undefined}
-              className="object-cover"
-            />
-            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--c-panel)_20%,transparent)_0%,color-mix(in_srgb,var(--c-panel)_70%,transparent)_45%,var(--c-panel)_85%)]" />
+            {b.panelImage ? (
+              <Image
+                src={b.panelImage.src}
+                alt=""
+                fill
+                sizes="(min-width: 1024px) 50vw, 1px"
+                style={b.panelImage.position ? { objectPosition: b.panelImage.position } : undefined}
+                className="object-cover"
+              />
+            ) : (
+              // No fixed panel photo: show the occasion the visitor picks.
+              <CrossfadeImage image={image} sizes="(min-width: 1024px) 50vw, 1px" preload />
+            )}
+            <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--c-panel)_30%,transparent)_0%,color-mix(in_srgb,var(--c-panel)_10%,transparent)_22%,color-mix(in_srgb,var(--c-panel)_72%,transparent)_52%,var(--c-panel)_84%)]" />
           </div>
         ) : null}
 
@@ -148,7 +154,7 @@ export function DesktopVisual({
                 <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2.5">
                   {b.trustPoints.map((point) => (
                     <li key={point} className="flex items-center gap-2 text-[15.5px] text-panel-contrast/90">
-                      <Leaf width={16} height={16} className="text-panel-accent" />
+                      <Mark config={config} width={16} height={16} className="text-panel-accent" />
                       {point}
                     </li>
                   ))}
@@ -185,7 +191,7 @@ export function MobileHero({ config }: { config: ClientConfig }) {
     <section className="px-5 pt-6 sm:px-8 sm:pt-10 lg:hidden">
       {b.eyebrow ? (
         <p className="flex items-center gap-2 text-[15px] font-medium text-brand/80">
-          <Leaf width={16} height={16} className="text-accent" />
+          <Mark config={config} width={16} height={16} className="text-accent" />
           {b.eyebrow}
         </p>
       ) : null}

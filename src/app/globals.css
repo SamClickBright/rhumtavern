@@ -70,6 +70,8 @@
     background: var(--c-background);
     color: var(--c-text);
     font-size: 17px;
+    /* Alegreya defaults to old-style figures; guest counts and prices scan faster as lining. */
+    font-variant-numeric: lining-nums;
   }
   ::selection {
     background: var(--c-accent-soft);
@@ -115,6 +117,55 @@
     border-bottom: 2px dotted color-mix(in srgb, currentColor 45%, transparent);
     transform: translateY(-0.3em);
   }
+}
+
+/*
+ * Framed card with scooped corners and a fine brass keyline, after the
+ * printed menus in the venue's event pack. The outer box is the keyline; the
+ * ::before layer is the fill, inset 1px, with corners 1px larger so the line
+ * keeps an even weight round the scoops.
+ */
+.ticket {
+  --r: 18px;
+  --ticket-line: color-mix(in srgb, var(--c-accent) 42%, var(--c-border));
+  --ticket-fill: var(--c-surface);
+  position: relative;
+  isolation: isolate;
+  background: var(--ticket-line);
+  -webkit-mask: var(--scoop);
+  mask: var(--scoop);
+  --scoop:
+    radial-gradient(circle at 0 0, #0000 calc(var(--r) - 0.5px), #000 var(--r)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 calc(var(--r) - 0.5px), #000 var(--r)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, #0000 calc(var(--r) - 0.5px), #000 var(--r)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 calc(var(--r) - 0.5px), #000 var(--r)) 100% 100% / 51% 51% no-repeat;
+}
+.ticket::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--ticket-fill);
+  --q: calc(var(--r) + 1px);
+  -webkit-mask: var(--scoop-in);
+  mask: var(--scoop-in);
+  --scoop-in:
+    radial-gradient(circle at -1px -1px, #0000 calc(var(--q) - 0.5px), #000 var(--q)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% + 1px) -1px, #0000 calc(var(--q) - 0.5px), #000 var(--q)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at -1px calc(100% + 1px), #0000 calc(var(--q) - 0.5px), #000 var(--q)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at calc(100% + 1px) calc(100% + 1px), #0000 calc(var(--q) - 0.5px), #000 var(--q)) 100% 100% / 51% 51% no-repeat;
+}
+.ticket-fill-canvas {
+  --ticket-fill: var(--c-background);
+}
+
+/* Alegreya headings: the bold cut, so they hold up on dark backgrounds. */
+html[data-display="alegreya"] .font-display {
+  font-weight: 700;
+  letter-spacing: -0.006em;
+}
+html[data-display="alegreya"] .font-display.tabular {
+  font-weight: 600;
 }
 
 /*

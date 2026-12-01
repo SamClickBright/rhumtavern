@@ -88,7 +88,7 @@ export function ThankYou({ config }: { config: ClientConfig }) {
 
       <main className="flex min-h-dvh flex-col overflow-x-clip">
         <header className="flex h-16 items-center justify-between border-b border-line px-5 sm:px-8 lg:hidden">
-          <Logo config={config} variant="dark" className="h-11" />
+          <Logo config={config} variant="dark" className="h-[52px]" />
         </header>
 
         <div className="flex flex-1 flex-col justify-center px-5 py-10 sm:px-8 lg:px-14 xl:px-20">

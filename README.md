@@ -54,7 +54,9 @@ The build fails with a clear message if a config is wrong (duplicate ids, bad co
 | Funnel | event types (with photos, as big cards or thumbnail rows), guest ranges, timeframes, exact-date toggle, budget ranges, callback days/slots, optional per-step titles |
 | Qualification | min guests, capacity, min budget, outcome for each rule, short-notice days. Event types can override min/max guests and min budget |
 | Outcome copy | headline + body for each outcome (`{firstName}` placeholder) |
-| Landing info | stats, trust badges, about + features, spaces with prices, package menus (tabs), entertainment price lists, gallery, how it works, FAQs, location. Shown below the funnel; each block is optional |
+| Landing info | stats, trust badges, spaces with prices, about + features, package menus (tabs, optionally on a light "paper" band), entertainment price lists, gallery, how it works, FAQs, location. Shown below the funnel; each block is optional |
+| Colour roles | `theme.colors.action` is the one colour for buttons, picked answers and progress, so the next step always stands out. `theme.colors.paper` is the palette for `tone: "paper"` sections |
+| Way back to the questions | Once a visitor scrolls past the funnel, a "Check availability" bar follows them (bottom on phones, top on desktop) until the closing call to action |
 | Hard stop | `funnel.exit`: when the answers so far score `not_suitable`, the visitor sees this screen (alternatives + "Change my answer") instead of the next question. Nothing is sent to the CRM. Leave it out to let every enquiry through |
 | Tracking | GTM id + optional first-party origin, Meta Pixel id, Consent Mode default, which outcomes count as conversions, hashed contact data for CAPI |
 | SEO | title, description, noindex |
@@ -122,6 +124,8 @@ Nothing personal ever goes into the dataLayer, the pixel or a URL: only option i
 | `funnel_complete` | Thank-you page, every outcome | `lead_outcome`, `event_type`, `guest_band`, `budget_band`, `timeframe`, `event_id` |
 | `generate_lead` | Thank-you page, conversion outcomes only | same + `currency` |
 | `click_to_call` | Any phone link | `location` |
+| `cta_click` | A "Check availability" button below the funnel | `location` (`sticky_bar`, `how_it_works`, `footer_cta`) |
+| `packages_tab` | A package menu tab | `tab` |
 
 Conversion events fire once per enquiry: refreshing or revisiting `/thank-you` doesn't re-fire them.
 

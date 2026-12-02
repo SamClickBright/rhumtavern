@@ -59,15 +59,15 @@ export function KeyFacts({ facts, size }: { facts: KeyFact[]; size: "panel" | "c
             i > 0 && (panel ? "border-t border-panel-contrast/10" : "border-t border-line"),
           )}
         >
-          <dt className={cn("shrink-0 font-semibold", panel ? "text-[17px] text-panel-contrast/90" : "text-[17px] text-ink")}>
+          <dt className={cn("shrink-0 font-bold", panel ? "text-[17.5px] text-panel-contrast/90" : "text-[17.5px] text-ink")}>
             {fact.label}
           </dt>
           <span aria-hidden className={cn("leader", panel ? "text-panel-accent" : "text-muted")} />
           <dd
             className={cn(
               "tabular shrink-0 font-display leading-none",
-              fact.highlight ? "text-accent" : panel ? "text-panel-contrast" : "text-ink",
-              fact.highlight ? (panel ? "text-[2.6rem]" : "text-[2rem]") : panel ? "text-[1.45rem]" : "text-[1.3rem]",
+              panel ? "text-panel-contrast" : "text-brand",
+              fact.highlight ? (panel ? "text-[2.75rem]" : "text-[2.1rem]") : panel ? "text-[1.5rem]" : "text-[1.35rem]",
             )}
           >
             {fact.value}
@@ -122,13 +122,20 @@ export function DesktopVisual({
         </a>
 
         {facts ? (
-          <div className="relative flex min-h-0 flex-1 flex-col justify-end pt-8">
+          // A soft shadow keeps the text crisp where it crosses candle flames in the photo.
+          <div className="relative flex min-h-0 flex-1 flex-col justify-end pt-8 [text-shadow:0_1px_14px_rgb(0_0_0/0.7)]">
             {children ?? (
               <>
+                {b.eyebrow ? (
+                  <p className="mb-4 flex items-center gap-2 text-[16px] font-bold text-panel-contrast">
+                    <Mark config={config} width={17} height={17} className="text-panel-accent" />
+                    {b.eyebrow}
+                  </p>
+                ) : null}
                 <h1 className="max-w-[13ch] font-display text-[3.4rem] leading-[0.98] text-balance xl:text-[4.1rem]">
                   <Headline text={b.headline} />
                 </h1>
-                <p className="mt-5 max-w-[42ch] text-[18px] leading-relaxed text-panel-contrast/90 text-pretty">
+                <p className="mt-5 max-w-[42ch] text-[18.5px] leading-relaxed text-panel-contrast/90 text-pretty">
                   {b.subheadline}
                 </p>
               </>
@@ -188,9 +195,9 @@ export function MobileHero({ config }: { config: ClientConfig }) {
   const b = config.branding;
   const highlights = b.keyFacts?.filter((f) => f.highlight) ?? [];
   return (
-    <section className="px-5 pt-6 sm:px-8 sm:pt-10 lg:hidden">
+    <section className="px-5 pt-5 sm:px-8 sm:pt-10 lg:hidden">
       {b.eyebrow ? (
-        <p className="flex items-center gap-2 text-[15px] font-medium text-brand/80">
+        <p className="flex items-center gap-2 text-[15.5px] font-bold text-ink">
           <Mark config={config} width={16} height={16} className="text-accent" />
           {b.eyebrow}
         </p>

@@ -64,6 +64,19 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     "--c-panel-contrast": col.panelContrast ?? col.brandContrast,
     "--c-panel-accent": col.panelAccent ?? col.accentSoft,
     "--c-danger": col.danger ?? "#9b1c1c",
+    "--c-action": col.action ?? col.brand,
+    "--c-action-contrast": col.actionContrast ?? col.brandContrast,
+    ...(col.paper
+      ? {
+          "--p-background": col.paper.background,
+          "--p-surface": col.paper.surface,
+          "--p-ink": col.paper.ink,
+          "--p-text": col.paper.text,
+          "--p-muted": col.paper.muted,
+          "--p-border": col.paper.border,
+          "--p-accent": col.paper.accent,
+        }
+      : {}),
     colorScheme: c.theme.mode === "dark" ? "dark" : "light",
   } as CSSProperties;
 
@@ -71,6 +84,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en-GB"
       data-display={c.theme.fonts.display}
+      data-body={c.theme.fonts.body}
       className={`${fontClasses(c.theme.fonts)} antialiased`}
       style={vars}
     >

@@ -570,8 +570,8 @@ export function Funnel({ config }: { config: ClientConfig }) {
           ) : null}
         </div>
         {exact ? (
-          <div className="mt-4 animate-fade-up rounded-2xl border border-accent bg-surface p-4 sm:p-5">
-            <label htmlFor="event-date" className="block text-[15px] font-semibold text-ink">
+          <div className="mt-4 animate-fade-up rounded-2xl border border-action bg-surface p-4 sm:p-5">
+            <label htmlFor="event-date" className="block text-[16px] font-bold text-brand">
               Your event date
             </label>
             <input
@@ -584,7 +584,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
               onChange={(e) => pick("eventDate", e.target.value || undefined, false)}
               aria-invalid={Boolean(dateError)}
               aria-describedby={dateError ? "event-date-error" : undefined}
-              className="mt-2 block h-14 w-full appearance-none rounded-xl border border-line bg-canvas px-4 text-[16px] text-ink outline-none focus:border-accent focus:ring-4 focus:ring-accent/15"
+              className="mt-2 block h-14 w-full appearance-none rounded-xl border border-line bg-canvas px-4 text-[16px] text-ink outline-none focus:border-action focus:ring-4 focus:ring-action/20"
             />
             {dateError ? <FieldError id="event-date-error">{dateError}</FieldError> : null}
           </div>
@@ -598,7 +598,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
     content = (
       <div className="space-y-8">
         <fieldset>
-          <legend className="mb-3 text-[17px] font-semibold text-ink">Pick a day</legend>
+          <legend className="mb-3 text-[18px] font-bold text-brand">Pick a day</legend>
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
             {days.map((d) => {
               const parts = formatParts(d);
@@ -633,7 +633,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           />
         </fieldset>
         <fieldset>
-          <legend className="mb-3 text-[17px] font-semibold text-ink">Pick a time</legend>
+          <legend className="mb-3 text-[18px] font-bold text-brand">Pick a time</legend>
           <div className="grid grid-cols-2 gap-2.5">
             {f.callback.slots.map((s) => (
               <TileChoice
@@ -728,7 +728,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           <div
             ref={errorRef}
             role="alert"
-            className="flex gap-3 rounded-2xl border border-red-800/20 bg-red-50 p-4 text-[15px] text-red-900"
+            className="flex gap-3 rounded-2xl border border-danger/50 bg-[color-mix(in_srgb,var(--c-danger)_10%,var(--c-surface))] p-4 text-[16px] text-brand"
           >
             <Alert className="mt-0.5 shrink-0" />
             <div>
@@ -743,7 +743,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           </div>
         ) : null}
 
-        <p className="flex gap-2 text-[14px] leading-relaxed text-muted">
+        <p className="flex gap-2 text-[15px] leading-relaxed text-muted">
           <Lock width={15} height={15} className="mt-0.5 shrink-0" />
           <span>
             We only use your details to reply to your enquiry. See our{" "}
@@ -777,7 +777,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           <a
             href={`tel:${config.contact.phoneHref}`}
             onClick={() => pushEvent("click_to_call", { venue: config.id, location: "header" })}
-            className="tabular inline-flex items-center gap-2 text-[15.5px] font-semibold text-brand underline-offset-4 hover:underline"
+            className="tabular inline-flex items-center gap-2 text-[16px] font-bold text-brand underline-offset-4 hover:underline"
           >
             <Phone width={17} height={17} /> {config.contact.phone}
           </a>
@@ -801,8 +801,8 @@ export function Funnel({ config }: { config: ClientConfig }) {
             ) : (
             <>
             <div className="flex items-center gap-4">
-              <p className="tabular shrink-0 text-[15px] font-medium text-muted">
-                Question {step + 1} of {STEPS.length}
+              <p className="tabular shrink-0 text-[15.5px] font-bold text-brand">
+                Question {step + 1} <span className="font-medium text-muted">of {STEPS.length}</span>
               </p>
               <ProgressBar current={step} total={STEPS.length} currentDone={canContinue && !isContact} />
             </div>
@@ -812,11 +812,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
                 <h2
                   ref={headingRef}
                   tabIndex={-1}
-                  className="font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.75rem]"
+                  className="font-display text-[2.05rem] leading-[1.05] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.9rem]"
                 >
                   {heading.title}
                 </h2>
-                <p className="mt-3 max-w-lg text-[17px] leading-relaxed text-muted text-pretty sm:text-[18px]">
+                <p className="mt-3 max-w-lg text-[17.5px] leading-relaxed text-ink text-pretty sm:text-[18.5px]">
                   {heading.subtitle}
                 </p>
                 {stepError?.step === step ? (
@@ -830,7 +830,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
             </div>
 
             {step === 0 && !canContinue ? (
-              <p className="mt-auto pt-7 pb-8 text-[15.5px] leading-relaxed text-muted lg:mt-8 lg:pb-0">
+              <p className="mt-auto pt-7 pb-8 text-[16px] leading-relaxed text-muted lg:mt-8 lg:pb-0">
                 {config.branding.reassurance}
               </p>
             ) : (
@@ -841,7 +841,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                     type="button"
                     onClick={back}
                     disabled={submitting}
-                    className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-ink/20 bg-surface px-5 text-[16px] font-semibold text-brand transition-colors hover:border-ink/45 disabled:opacity-50"
+                    className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-transparent px-5 text-[16.5px] font-bold text-brand transition-colors hover:border-ink/50 disabled:opacity-50"
                   >
                     <ArrowLeft />
                     <span className="sr-only sm:not-sr-only">Back</span>
@@ -854,7 +854,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                     form={isContact ? "contact-form" : undefined}
                     onClick={isContact ? undefined : next}
                     disabled={!canContinue || submitting}
-                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-35"
+                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[18px] font-bold transition-colors disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted disabled:shadow-[inset_0_0_0_1px_var(--c-border)]"
                   >
                     {submitting ? (
                       <>
@@ -866,7 +866,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                   </button>
                 )}
               </div>
-              <p className="mt-3.5 hidden text-[15px] text-muted lg:block">{config.branding.reassurance}</p>
+              <p className="mt-3.5 hidden text-[16px] text-muted lg:block">{config.branding.reassurance}</p>
             </footer>
             )}
             </>
@@ -898,18 +898,18 @@ function ExitScreen({
       <h2
         ref={headingRef}
         tabIndex={-1}
-        className="font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.75rem]"
+        className="font-display text-[2.05rem] leading-[1.05] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.9rem]"
       >
         {exit.headline}
       </h2>
-      <p className="mt-4 max-w-[52ch] text-[17px] leading-relaxed text-muted text-pretty sm:text-[18px]">{exit.body}</p>
+      <p className="mt-4 max-w-[52ch] text-[17.5px] leading-relaxed text-ink text-pretty sm:text-[18.5px]">{exit.body}</p>
 
       <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
         {main ? (
           <a
             href={main.href}
             onClick={() => pushEvent("exit_action", { venue: config.id, action: main.label })}
-            className="btn-primary inline-flex h-14 items-center justify-center rounded-full px-7 text-[17px] font-semibold transition-colors"
+            className="btn-primary inline-flex h-14 items-center justify-center rounded-full px-7 text-[18px] font-bold transition-colors"
           >
             {main.label}
           </a>
@@ -919,18 +919,18 @@ function ExitScreen({
             key={a.href}
             href={a.href}
             onClick={() => pushEvent("exit_action", { venue: config.id, action: a.label })}
-            className="inline-flex h-14 items-center justify-center rounded-full border border-ink/25 bg-surface px-7 text-[17px] font-semibold text-brand transition-colors hover:border-ink/50"
+            className="inline-flex h-14 items-center justify-center rounded-full border border-line px-7 text-[17px] font-bold text-brand transition-colors hover:border-ink/50"
           >
             {a.label}
           </a>
         ))}
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[16px]">
+      <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-6 text-[16.5px]">
         <button
           type="button"
           onClick={onChange}
-          className="inline-flex items-center gap-2 font-semibold text-brand underline-offset-4 hover:underline"
+          className="inline-flex items-center gap-2 font-bold text-brand underline-offset-4 hover:underline"
         >
           <ArrowLeft width={17} height={17} /> Change my answer
         </button>
@@ -955,7 +955,7 @@ function MobileHeader({ config }: { config: ClientConfig }) {
       <a
         href={`tel:${config.contact.phoneHref}`}
         onClick={() => pushEvent("click_to_call", { venue: config.id, location: "mobile_header" })}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-ink/20 bg-surface px-4 text-[15px] font-semibold whitespace-nowrap text-brand"
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-[15.5px] font-bold whitespace-nowrap text-brand"
       >
         <Phone width={16} height={16} />
         Call us
@@ -976,9 +976,9 @@ function ProgressBar({ current, total, currentDone }: { current: number; total: 
       className="flex flex-1 gap-1.5"
     >
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="h-1 flex-1 overflow-hidden rounded-full bg-line">
+        <span key={i} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
           <span
-            className="block h-full origin-left rounded-full bg-accent transition-transform duration-700 ease-out-soft"
+            className="block h-full origin-left rounded-full bg-action transition-transform duration-700 ease-out-soft"
             style={{ transform: `scaleX(${i < current ? 1 : i === current ? (currentDone ? 1 : 0.4) : 0})` }}
           />
         </span>
@@ -989,7 +989,7 @@ function ProgressBar({ current, total, currentDone }: { current: number; total: 
 
 function FieldError({ id, children }: { id: string; children: ReactNode }) {
   return (
-    <p id={id} className="mt-2 flex items-start gap-1.5 text-[14.5px] font-medium text-danger">
+    <p id={id} className="mt-2 flex items-start gap-1.5 text-[15px] font-bold text-danger">
       <Alert width={16} height={16} className="mt-0.5 shrink-0" />
       {children}
     </p>
@@ -1024,7 +1024,7 @@ function Field({
   const describedBy = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div>
-      <label htmlFor={id} className="block text-[15px] font-semibold text-ink">
+      <label htmlFor={id} className="block text-[16px] font-bold text-brand">
         {label}
       </label>
       <input
@@ -1044,14 +1044,14 @@ function Field({
         aria-invalid={Boolean(error)}
         aria-describedby={describedBy}
         className={cn(
-          "mt-1.5 block h-14 w-full rounded-xl border bg-surface px-4 text-[16px] text-ink transition-[border-color,box-shadow] outline-none focus:border-accent focus:ring-4 focus:ring-accent/15",
+          "mt-2 block h-14 w-full rounded-xl border bg-surface px-4 text-[17px] text-brand transition-[border-color,box-shadow] outline-none focus:border-action focus:ring-4 focus:ring-action/20",
           error ? "border-danger/60" : "border-line",
         )}
       />
       {error ? (
         <FieldError id={`${id}-error`}>{error}</FieldError>
       ) : hint ? (
-        <p id={`${id}-hint`} className="mt-1.5 text-[14px] text-muted">
+        <p id={`${id}-hint`} className="mt-1.5 text-[15px] text-muted">
           {hint}
         </p>
       ) : null}
@@ -1081,7 +1081,7 @@ function Summary({ config, answers }: { config: ClientConfig; answers: Answers }
       {items.map((item) => (
         <li
           key={item}
-          className="rounded-lg bg-[color-mix(in_srgb,var(--c-accent-soft)_45%,var(--c-surface))] px-3 py-1.5 text-[14.5px] font-medium text-ink"
+          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[15px] font-bold text-brand"
         >
           {item}
         </li>

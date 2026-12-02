@@ -36,24 +36,37 @@ function radioHandlers({ value, modality, onPick }: Pick<BaseProps, "value" | "m
 const focusRing =
   "has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-brand";
 
-/** Round radio marker: empty ring, or filled night-green with a tick. */
-function Marker({ checked }: { checked: boolean }) {
+/**
+ * Round radio marker on every option, so each one reads as "pick one":
+ * an empty ring, or filled in the action colour with a tick.
+ */
+function Marker({ checked, onPhoto }: { checked: boolean; onPhoto?: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-[22px] shrink-0 place-items-center rounded-full border-[1.5px] transition-colors duration-200",
-        checked ? "border-brand bg-brand text-brand-contrast" : "border-ink/30 bg-surface",
+        "grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200",
+        checked
+          ? "border-action bg-action text-action-contrast"
+          : onPhoto
+            ? "border-white/85 bg-black/35 group-hover:border-action"
+            : "border-ink/40 bg-canvas group-hover:border-action",
       )}
     >
-      {checked ? <Check width={13} height={13} className="animate-pop" /> : null}
+      {checked ? <Check width={14} height={14} className="animate-pop" /> : null}
     </span>
   );
 }
 
+/** Option frame: visible edge at rest, action-coloured edge on hover and when picked. */
+const frame = (checked: boolean) =>
+  checked
+    ? "border-action bg-[color-mix(in_srgb,var(--c-action)_9%,var(--c-surface))] shadow-[0_0_0_1px_var(--c-action)]"
+    : "border-line bg-surface hover:border-[color-mix(in_srgb,var(--c-action)_70%,var(--c-border))]";
+
 /* --------------------------------- photo card -------------------------------- */
 
-/** Photo on top, label underneath: the label stays readable on any photo. */
+/** A framed card: photo on top, label underneath so it stays readable on any photo. */
 export function ImageChoice({
   label,
   description,
@@ -70,14 +83,15 @@ export function ImageChoice({
 }) {
   const { checked, name, value } = base;
   return (
-    <label className={cn("group block cursor-pointer select-none rounded-[18px]", focusRing)}>
+    <label
+      className={cn(
+        "group flex h-full cursor-pointer select-none flex-col rounded-[16px] border p-1.5 transition-[border-color,background-color,box-shadow] duration-200",
+        frame(checked),
+        focusRing,
+      )}
+    >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
-      <span
-        className={cn(
-          "relative block aspect-[4/3] overflow-hidden rounded-[14px] bg-accent-soft/40 transition-shadow duration-200",
-          checked ? "shadow-[0_0_0_2px_var(--c-background),0_0_0_4px_var(--c-brand)]" : "",
-        )}
-      >
+      <span className="relative block aspect-[4/3] overflow-hidden rounded-[11px] bg-accent-soft/40">
         <Image
           src={image.src}
           alt=""
@@ -85,18 +99,18 @@ export function ImageChoice({
           sizes={sizes}
           loading={eager ? "eager" : "lazy"}
           style={image.position ? { objectPosition: image.position } : undefined}
-          className={cn("object-cover transition-[filter] duration-200", !checked && "group-hover:brightness-[1.06]")}
+          className="object-cover brightness-[1.12] saturate-[1.05] transition-[filter] duration-200 group-hover:brightness-[1.22]"
         />
-        {checked ? (
-          <span className="absolute top-2.5 right-2.5 grid size-7 animate-pop place-items-center rounded-full bg-brand text-brand-contrast">
-            <Check width={15} height={15} />
-          </span>
+        <span className="absolute top-2 right-2">
+          <Marker checked={checked} onPhoto />
+        </span>
+      </span>
+      <span className="block px-2 pt-3 pb-2 sm:px-2.5">
+        <span className="block text-[17px] leading-[1.25] font-bold text-brand sm:text-[18px]">{label}</span>
+        {description ? (
+          <span className="mt-1 block text-[15px] leading-snug text-muted sm:text-[15.5px]">{description}</span>
         ) : null}
       </span>
-      <span className="mt-2.5 block px-0.5 text-[16.5px] leading-snug font-semibold text-ink">{label}</span>
-      {description ? (
-        <span className="mt-0.5 block px-0.5 text-[14.5px] leading-snug text-muted">{description}</span>
-      ) : null}
     </label>
   );
 }
@@ -131,19 +145,17 @@ export function TileChoice({
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer select-none items-center gap-4 rounded-xl border text-left transition-colors duration-200",
-        compact ? "min-h-[58px] px-4 py-3" : "min-h-[66px] px-4 py-3.5 sm:px-5",
-        checked
-          ? "border-brand bg-[color-mix(in_srgb,var(--c-accent-soft)_42%,var(--c-surface))]"
-          : "border-line bg-surface hover:border-ink/35",
+        "group relative flex cursor-pointer select-none items-center gap-4 rounded-[14px] border text-left transition-[border-color,background-color,box-shadow] duration-200",
+        compact ? "min-h-[62px] px-4 py-3" : "min-h-[70px] px-4 py-3.5 sm:px-5",
+        frame(checked),
         focusRing,
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block text-[17px] leading-snug font-semibold text-ink">{label}</span>
-        {description ? <span className="mt-0.5 block text-[15px] leading-snug text-muted">{description}</span> : null}
+        <span className="block text-[18px] leading-snug font-bold text-brand">{label}</span>
+        {description ? <span className="mt-0.5 block text-[15.5px] leading-snug text-muted">{description}</span> : null}
       </span>
       <Marker checked={checked} />
     </label>
@@ -165,26 +177,28 @@ export function DateChoice({
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer select-none flex-col items-center justify-center rounded-xl border px-2 text-center transition-colors duration-200",
-        wide ? "min-h-[64px] py-3" : "min-h-[92px] py-3",
-        checked ? "border-brand bg-brand text-brand-contrast" : "border-line bg-surface text-ink hover:border-ink/35",
+        "relative flex cursor-pointer select-none flex-col items-center justify-center rounded-[14px] border px-2 text-center transition-colors duration-200",
+        wide ? "min-h-[64px] py-3" : "min-h-[96px] py-3",
+        checked
+          ? "border-action bg-action text-action-contrast"
+          : "border-line bg-surface text-brand hover:border-[color-mix(in_srgb,var(--c-action)_70%,var(--c-border))]",
         focusRing,
         className,
       )}
     >
       <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
       {top ? (
-        <span className={cn("text-[14px] font-semibold", checked ? "text-brand-contrast/85" : "text-muted")}>{top}</span>
+        <span className={cn("text-[15px] font-bold", checked ? "text-action-contrast/85" : "text-muted")}>{top}</span>
       ) : null}
       <span
         className={cn(
           "tabular leading-none",
-          wide ? "text-[17px] font-semibold" : "mt-1 font-display text-[1.9rem] font-medium",
+          wide ? "text-[18px] font-bold" : "mt-1 font-display text-[2rem] font-bold",
         )}
       >
         {main}
       </span>
-      <span className={cn("mt-1 text-[14px]", checked ? "text-brand-contrast/85" : "text-muted")}>{bottom}</span>
+      <span className={cn("mt-1 text-[15px]", checked ? "text-action-contrast/85" : "text-muted")}>{bottom}</span>
     </label>
   );
 }
@@ -200,7 +214,7 @@ export function ScaleMeter({ level, max, active }: { level: number; max: number;
           key={i}
           className={cn(
             "w-[4px] rounded-full transition-colors duration-200",
-            i < level ? (active ? "bg-brand" : "bg-accent") : "bg-line",
+            i < level ? (active ? "bg-action" : "bg-ink/55") : "bg-line",
           )}
           style={{ height: `${28 + (i / Math.max(max - 1, 1)) * 72}%` }}
         />

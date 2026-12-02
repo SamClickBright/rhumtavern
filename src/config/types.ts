@@ -139,7 +139,8 @@ export interface SpaceOption {
   description: string;
   image: ImageAsset;
   /** Short inclusions, e.g. "Private bar". */
-  features: string[];
+  /** Short extras shown under the description. Optional. */
+  features?: string[];
   /** Heading over the prices. Defaults to "Minimum spend". */
   pricesLabel?: string;
   /** e.g. { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" } */
@@ -184,6 +185,8 @@ export interface LandingContent {
     title: string;
     intro?: string;
     note?: string;
+    /** "paper" prints the menus on the light `theme.colors.paper` palette. */
+    tone?: "paper";
     groups: { id: string; label: string; intro?: string; items: PackageOption[] }[];
   };
   /** Entertainment and add-ons as price lists. */
@@ -290,6 +293,19 @@ export interface ClientConfig {
       panelAccent?: string;
       /** Error text. Defaults to a dark red that suits light backgrounds. */
       danger?: string;
+      /**
+       * Buttons, selected answers and progress: the one colour that means
+       * "tap here". Defaults to `brand`. Give it a colour nothing else uses so
+       * the next step always stands out.
+       */
+      action?: string;
+      /** Text on `action`. Defaults to `brandContrast`. */
+      actionContrast?: string;
+      /**
+       * Light "printed menu" palette for sections marked `tone: "paper"` on a
+       * dark page. Leave out to keep every section on the page background.
+       */
+      paper?: { background: string; surface: string; ink: string; text: string; muted: string; border: string; accent: string };
     };
     fonts: { display: DisplayFont; body: BodyFont };
     /** "dark" for a dark page background: native controls follow. Defaults to "light". */

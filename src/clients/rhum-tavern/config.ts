@@ -19,7 +19,7 @@ import type { ClientConfig, ImageAsset } from "@/config/types";
  * - The one hard stop: budgets under £1,500 (the lowest published minimum
  *   spend, Captain's Quarters Sun–Wed) see the exit screen instead of the form.
  * - Callback days and times (Mon–Sat, 10am–8pm assumed).
- * - Google rating "4.8" (said on the call; check the live figure).
+ * - Google rating "4.8" (said on the call; not shown on the page until it's checked).
  * - Photos are hotlinked from rhumtavern.com; the Instagram ones come from the
  *   site's feed cache and can disappear. Move them to the GHL media library.
  * - Timeframe labels name months: roll them forward each month.
@@ -146,21 +146,35 @@ const config: ClientConfig = {
 
   theme: {
     colors: {
-      // Candlelit hull: near-black timber, parchment white, candle-flame amber.
-      brand: "#F4EADA",
+      // Candlelit hull: near-black timber and parchment. Candle-flame gold is
+      // kept for the next thing to tap; prices and icons use parchment and
+      // aged brass so they never compete with it.
+      brand: "#F7EEDF",
       brandContrast: "#120C08",
-      accent: "#E3A857",
-      accentSoft: "#4A3219",
+      accent: "#A9875A",
+      accentSoft: "#3A2816",
       accentContrast: "#120C08",
-      background: "#0F0B08",
-      surface: "#19130E",
-      text: "#F4EADA",
-      mutedText: "#D3C4AD",
-      border: "#3B2F25",
+      background: "#0E0A07",
+      surface: "#1A130D",
+      text: "#EADFCB",
+      mutedText: "#BDAC92",
+      border: "#4A3B2D",
       panel: "#0A0705",
-      panelContrast: "#F4EADA",
-      panelAccent: "#E3A857",
+      panelContrast: "#F7EEDF",
+      panelAccent: "#A9875A",
       danger: "#FF9F8C",
+      action: "#F0B250",
+      actionContrast: "#140D06",
+      // The printed menus from the venue's event pack.
+      paper: {
+        background: "#EEE1C8",
+        surface: "#F8F0DF",
+        ink: "#1E140C",
+        text: "#2E2117",
+        muted: "#5E4A36",
+        border: "#CBB592",
+        accent: "#8A5A22",
+      },
     },
     fonts: { display: "alegreya", body: "alegreya-sans" },
     mode: "dark",
@@ -282,7 +296,7 @@ const config: ClientConfig = {
     stepCopy: {
       event: {
         title: "What are you planning?",
-        subtitle: "Pick the closest match. Every event gets its own plan.",
+        subtitle: "Pick the closest match. You can change it later.",
       },
       guests: {
         title: "How many guests?",
@@ -317,13 +331,6 @@ const config: ClientConfig = {
   },
 
   landing: {
-    stats: [
-      { value: "4.8", label: "Google rating" },
-      { value: "12k", label: "Instagram followers" },
-      { value: "400+", label: "Rums behind the bar" },
-      { value: "2 min", label: "Walk from Oxford Circus" },
-    ],
-
     about: {
       title: "A 1650s pirate ship, hidden in the West End",
       body: "Rhum Tavern is built as the hull of The Inferno, a ship from the golden age of piracy: candlelit timber, curtained booths, a wall of rum barrels and an open grill. Hire a private room behind a hidden bookcase, or take over the whole ship.",
@@ -361,7 +368,6 @@ const config: ClientConfig = {
           capacity: "Up to 50 guests",
           description: "An intimate private room for birthdays, dinners and smaller team nights.",
           image: PHOTO.windowBooths,
-          features: ["Private space", "Full bar access", "Dedicated service"],
           prices: [
             { when: "Sun – Wed", price: "£1,500", per: "or £30 a head" },
             { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" },
@@ -372,7 +378,6 @@ const config: ClientConfig = {
           capacity: "Up to 80 guests",
           description: "The back of the ship for bigger parties, with room to dance and space for a DJ.",
           image: PHOTO.windowRoom,
-          features: ["Private area", "Full bar access", "Dedicated service"],
           prices: [
             { when: "Sun – Wed", price: "£2,000", per: "or £30 a head" },
             { when: "Thu – Sat", price: "£3,000", per: "or £40 a head" },
@@ -383,7 +388,6 @@ const config: ClientConfig = {
           capacity: "Up to 150 guests",
           description: "Exclusive use of the whole ship, from the main deck to the Captain's Quarters.",
           image: PHOTO.mainDeck,
-          features: ["Exclusive use", "Full bar and kitchen", "Dedicated team"],
           prices: [
             { when: "Sun – Wed", price: "£4,000", per: "or £30 a head" },
             { when: "Thursday", price: "£6,000", per: "or £40 a head" },
@@ -395,7 +399,6 @@ const config: ClientConfig = {
           capacity: "Up to 150 guests",
           description: "The whole venue by day for brunches, meetings, lunches, filming and kids' parties.",
           image: PHOTO.daylight,
-          features: ["Exclusive daytime use", "Full bar and kitchen", "Dedicated team"],
           pricesLabel: "Hire",
           prices: [{ when: "Mon – Sat", price: "£250", per: "an hour, 3 hours minimum" }],
         },
@@ -404,6 +407,7 @@ const config: ClientConfig = {
     },
 
     packages: {
+      tone: "paper",
       title: "Food and drink packages",
       intro: "Pre-order a package for your group, or build your own with our events manager. Prices are per guest.",
       groups: [

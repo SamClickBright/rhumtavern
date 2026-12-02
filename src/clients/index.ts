@@ -74,9 +74,13 @@ function validateConfig(c: ClientConfig) {
   if (f.callback.daysToShow < 1 || f.callback.daysToShow > 14)
     problems.push("callback.daysToShow: use 1 – 14");
 
-  for (const [key, value] of Object.entries(c.theme.colors)) {
-    if (value !== undefined && !/^#[0-9a-fA-F]{6}$/.test(value))
-      problems.push(`theme.colors.${key}: use a 6-digit hex colour`);
+  const { paper, ...colors } = c.theme.colors;
+  const hexes: [string, string | undefined][] = [
+    ...Object.entries(colors).map(([k, v]) => [`theme.colors.${k}`, v] as [string, string | undefined]),
+    ...Object.entries(paper ?? {}).map(([k, v]) => [`theme.colors.paper.${k}`, v] as [string, string]),
+  ];
+  for (const [key, value] of hexes) {
+    if (value !== undefined && !/^#[0-9a-fA-F]{6}$/.test(value)) problems.push(`${key}: use a 6-digit hex colour`);
   }
 
   if (!/^\+\d{8,15}$/.test(c.contact.phoneHref))

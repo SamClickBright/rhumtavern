@@ -19,6 +19,8 @@
   --color-panel-contrast: var(--c-panel-contrast);
   --color-panel-accent: var(--c-panel-accent);
   --color-danger: var(--c-danger);
+  --color-action: var(--c-action);
+  --color-action-contrast: var(--c-action-contrast);
 
   --font-display: var(--ff-display), "Iowan Old Style", Georgia, serif;
   --font-sans: var(--ff-body), ui-sans-serif, system-ui, sans-serif;
@@ -93,13 +95,13 @@
   .pb-safe { padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
   .tabular { font-variant-numeric: tabular-nums lining-nums; }
 
-  /* Primary action on light backgrounds. */
+  /* The main action. `--c-action` is the one colour reserved for "tap here". */
   .btn-primary {
-    background: var(--c-brand);
-    color: var(--c-brand-contrast);
+    background: var(--c-action);
+    color: var(--c-action-contrast);
   }
   .btn-primary:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--c-brand) 86%, var(--c-accent));
+    background: color-mix(in srgb, var(--c-action) 86%, white);
   }
   /* Primary action on the panel background. */
   .btn-light {
@@ -157,6 +159,32 @@
 }
 .ticket-fill-canvas {
   --ticket-fill: var(--c-background);
+}
+
+/*
+ * Alegreya Sans has a small x-height and thin strokes; light text on a dark
+ * page looks thinner still, so body copy uses the medium cut.
+ */
+html[data-body="alegreya-sans"] body {
+  font-weight: 500;
+}
+
+/*
+ * A light "printed menu" band on a dark page. Re-points the page colours at
+ * the paper palette, so every component inside picks it up unchanged.
+ */
+.tone-paper {
+  --c-background: var(--p-background);
+  --c-surface: var(--p-surface);
+  --c-brand: var(--p-ink);
+  --c-brand-contrast: var(--p-background);
+  --c-text: var(--p-text);
+  --c-muted: var(--p-muted);
+  --c-border: var(--p-border);
+  --c-accent: var(--p-accent);
+  background: var(--c-background);
+  color: var(--c-text);
+  color-scheme: light;
 }
 
 /* Alegreya headings: the bold cut, so they hold up on dark backgrounds. */

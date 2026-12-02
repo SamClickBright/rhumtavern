@@ -162,6 +162,8 @@ Conversion events fire once per enquiry: refreshing or revisiting `/thank-you` d
 
 ### GTM / server-side GTM
 
+**Rhum Tavern:** GTM (GTM-PQFQ74JG, through Stape) is pasted straight into `src/app/layout.tsx`: the head code at the top of `<head>`, the noscript after `<body>`. Leave `tracking.gtmId` empty, or the container loads twice. To change containers, replace both snippets there.
+
 Set `tracking.gtmId`. For a first-party or server-side container that serves `gtm.js`, set `tracking.gtmOrigin` (e.g. `https://sst.example.co.uk`). `tracking.consentDefault` sends a Consent Mode v2 default before GTM loads; leave it out if a CMP inside GTM handles consent.
 
 ---

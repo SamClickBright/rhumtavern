@@ -18,7 +18,8 @@ export function generateMetadata(): Metadata {
 export default function PrivacyPage() {
   const c = getClientConfig();
   const owner = c.venue.legalName ?? c.venue.name;
-  const tracking = Boolean(c.tracking.gtmId || c.tracking.metaPixelId);
+  // GTM is pasted straight into app/layout.tsx, so this site always tracks.
+  const tracking = true;
   // The pixel can live in GTM with its id only in META_PIXEL_ID, so check both.
   const capi = Boolean(
     (c.tracking.metaPixelId || process.env.META_PIXEL_ID) && c.tracking.capiSendHashedContact,

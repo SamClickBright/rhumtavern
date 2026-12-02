@@ -227,11 +227,11 @@ const config: ClientConfig = {
     // Campaign focus is January and 2027 (onboarding call, 1 Dec 2026).
     // Month names go stale: roll these forward each month and keep ids stable.
     timeframes: [
-      { id: "dec-2026", label: "This December", description: "Only a few dates left" },
+      { id: "dec-2026", label: "This December", crmLabel: "December 2026", description: "Only a few dates left" },
       { id: "jan-2027", label: "January 2027" },
-      { id: "feb-mar-2027", label: "February or March" },
-      { id: "apr-jun-2027", label: "April to June" },
-      { id: "later-2027", label: "Later in 2027" },
+      { id: "feb-mar-2027", label: "February or March", crmLabel: "February - March 2027" },
+      { id: "apr-jun-2027", label: "April to June", crmLabel: "April - June 2027" },
+      { id: "later-2027", label: "Later in 2027", crmLabel: "July - December 2027" },
       { id: "unsure", label: "Not sure yet", description: "Happy to be guided" },
     ],
     allowExactDate: true,

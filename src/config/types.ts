@@ -61,6 +61,12 @@ export interface TimeframeOption {
   id: string;
   label: string;
   description?: string;
+  /**
+   * What the CRM stores, when the label is relative to today: "December 2026"
+   * for "This December". A contact record is read months later, so it needs
+   * the absolute month. Defaults to `label`.
+   */
+  crmLabel?: string;
   /** Force an outcome for this answer, e.g. "just browsing" → needs_review. */
   outcome?: LeadOutcome;
 }

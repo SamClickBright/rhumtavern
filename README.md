@@ -79,11 +79,35 @@ The browser never decides: the API re-scores every submission with the server's 
 
 ## GoHighLevel setup
 
-1. **Automation → Workflows → Create workflow → Trigger: Inbound Webhook.** Copy the URL.
-2. Put it in `GHL_WEBHOOK_URL` (Vercel env vars, **Production** only). It is never sent to the browser.
-3. Send one test enquiry, then in the trigger click **Fetch sample requests** to load the fields.
-4. Add **Create/Update Contact**: map `first_name`, `last_name`, `email`, `phone`; map the rest to custom fields.
-5. Branch on `lead_outcome` (If/Else) to tag, assign, notify or start nurture per outcome.
+1. **Create the custom fields** below (Settings → Custom Fields → Contact). Put them in one folder, e.g. "Private hire enquiry".
+2. **Automation → Workflows → Create workflow → Trigger: Inbound Webhook.** Copy the URL.
+3. Put it in `GHL_WEBHOOK_URL` (Vercel env vars, **Production** only). It is never sent to the browser.
+4. Send one test enquiry, then in the trigger click **Fetch sample requests** to load the keys.
+5. Add **Create/Update Contact**: map `first_name`, `last_name`, `email`, `phone`, then each custom field to its key from the table.
+6. Branch on `lead_outcome` (If/Else) to tag, assign, notify or start nurture per outcome.
+
+### Custom fields (Rhum Tavern)
+
+Dropdown values must match exactly, including spaces and the plain hyphen. Copy them from here. The funnel sends these exact strings, built from `src/clients/rhum-tavern/config.ts`; if an answer's wording changes there, add the new option in GHL too.
+
+| GHL field | Type | Webhook key | Values the funnel sends |
+| --- | --- | --- | --- |
+| Event Type | Dropdown (single) | `event_type` | `Work party or corporate event`<br>`Wedding reception`<br>`Birthday or celebration`<br>`Launch or brand event`<br>`Something else` |
+| Guest Count | Dropdown (single) | `guest_count` | `Under 20 guests`<br>`20 - 50 guests`<br>`51 - 80 guests`<br>`81 - 150 guests`<br>`More than 150 guests` |
+| Event Timeframe | Single line | `event_timeframe` | December 2026, January 2027, February - March 2027, April - June 2027, July - December 2027, Not sure yet, or the month of their date (e.g. June 2027). Text, not a dropdown: the options move forward every month |
+| Event Date | Date picker | `event_date` | `2027-06-12`, or blank when they chose a month |
+| Budget | Dropdown (single) | `budget` | `Under £1,500`<br>`£1,500 - £3,000`<br>`£3,000 - £6,000`<br>`£6,000 - £10,000`<br>`£10,000+` |
+| Callback Date | Date picker | `callback_date` | `2026-12-08`, or blank for "any day" |
+| Callback Time | Dropdown (single) | `callback_time` | `Morning (10am - 12pm)`<br>`Afternoon (12pm - 5pm)`<br>`Evening (5pm - 8pm)`<br>`Any time` |
+| Lead Outcome | Dropdown (single) | `lead_outcome_label` | `Qualified`<br>`Needs review`<br>`Not suitable` |
+| Lead Outcome Reasons | Single line | `lead_outcome_reasons` | why it isn't a clean qualified lead, e.g. `guests_below_minimum, short_notice` |
+| Enquiry Summary | Multi line | `summary` | one line with every answer, for notes and notifications |
+| UTM Source, UTM Medium, UTM Campaign, UTM Content, UTM Term | Single line | `utm_source` … `utm_term` | from the ad link |
+| Facebook Click ID | Single line | `fbclid` | needed later for offline conversions to Meta |
+| Landing Page | Single line | `page_url` | |
+| Enquiry ID | Single line | `submission_id` | UUID, to find a submission in the logs |
+
+"Under £1,500" and "Not suitable" rarely arrive: the funnel's hard stop ends those enquiries before anything is sent. Keep the options so a value always matches. For the pipeline, map `budget_min` to the opportunity's value rather than a contact field.
 
 ### Payload (flat JSON)
 
@@ -92,11 +116,11 @@ The browser never decides: the API re-scores every submission with the server's 
 | `first_name`, `last_name`, `full_name` | Sarah, Jones, Sarah Jones |
 | `email`, `phone` | sarah@…, `+447700900123` (always E.164) |
 | `event_type`, `event_type_id` | Wedding reception, `wedding` |
-| `guest_count`, `guest_count_min`, `guest_count_max` | 60 – 100, 61, 100 |
-| `event_date` | `2027-06-12` (blank if a timeframe was chosen) |
-| `event_timeframe`, `event_timeframe_id` | Saturday, 12 June 2027 / In 6 – 12 months, `exact` / `6-12m` |
-| `budget`, `budget_min`, `budget_max` | £5,000 – £10,000, 5000, 9999 |
-| `callback_day`, `callback_date`, `callback_time`, `callback_time_id` | Tuesday, 1 December 2026, `2026-12-01`, Morning (9am – 12pm), `morning` |
+| `guest_count`, `guest_count_min`, `guest_count_max` | 51 - 80 guests, 51, 80 (`max` is null for the top band) |
+| `event_date` | `2027-06-12` (blank if a month was chosen) |
+| `event_timeframe`, `event_timeframe_id` | June 2027 / January 2027, `exact` / `jan-2027` |
+| `budget`, `budget_min`, `budget_max` | £3,000 - £6,000, 3000, 5999 |
+| `callback_day`, `callback_date`, `callback_time`, `callback_time_id` | Tuesday 8 December 2026, `2026-12-08`, Evening (5pm - 8pm), `evening` |
 | `lead_outcome`, `lead_outcome_label`, `lead_outcome_reasons` | `qualified`, Qualified, `budget_borderline` |
 | `tags` | `private-hire-funnel, lead-qualified, event-wedding` |
 | `summary` | One line for notes/notifications |

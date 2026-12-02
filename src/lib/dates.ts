@@ -57,6 +57,11 @@ export function formatLongDate(iso: string): string {
   }).format(new Date(toUtc(iso)));
 }
 
+/** "June 2027" (UTC-safe, date-only). */
+export function formatMonthYear(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(toUtc(iso)));
+}
+
 export function formatParts(iso: string) {
   const d = new Date(toUtc(iso));
   const fmt = (o: Intl.DateTimeFormatOptions) =>

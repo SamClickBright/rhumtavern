@@ -2,7 +2,7 @@ import "server-only";
 import type { ClientConfig, LeadOutcome } from "@/config/types";
 import type { LeadRequest } from "@/lib/lead";
 import type { QualificationReason } from "@/lib/qualification";
-import { formatLongDate } from "@/lib/dates";
+import { formatLongDate, formatMonthYear } from "@/lib/dates";
 import type { GhlPayload } from "./ghl";
 
 interface BuildInput {
@@ -14,6 +14,14 @@ interface BuildInput {
   outcome: LeadOutcome;
   reasons: QualificationReason[];
   pageUrl: string;
+}
+
+/**
+ * Values that land in GHL dropdown fields must match an option exactly. Plain
+ * hyphens rather than en dashes, so the options are easy to type in GHL.
+ */
+function crm(text: string) {
+  return text.replace(/\s*[\u2013\u2014]\s*/g, " - ").replace(/\s+/g, " ").trim();
 }
 
 const OUTCOME_LABEL: Record<LeadOutcome, string> = {
@@ -34,21 +42,26 @@ export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, 
   const slot = f.callback.slots.find((s) => s.id === lead.callbackTime);
 
   const exact = lead.timeframe === "exact" && lead.eventDate;
-  const timeframeLabel = exact
-    ? formatLongDate(lead.eventDate!)
-    : (f.timeframes.find((t) => t.id === lead.timeframe)?.label ?? lead.timeframe);
+  const timeframe = f.timeframes.find((t) => t.id === lead.timeframe);
+  const timeframeLabel = exact ? formatLongDate(lead.eventDate!) : (timeframe?.label ?? lead.timeframe);
+  // The CRM gets an absolute month ("December 2026", not "This December").
+  const timeframeCrm = exact ? formatMonthYear(lead.eventDate!) : crm(timeframe?.crmLabel ?? timeframe?.label ?? lead.timeframe);
 
   const callbackDayLabel = lead.callbackDay === "any" ? "Any day" : formatLongDate(lead.callbackDay);
-  const callbackTimeLabel = slot ? `${slot.label} (${slot.description})` : "Any time";
+  const callbackTimeLabel = slot ? crm(`${slot.label} (${slot.description})`) : "Any time";
 
   const a = lead.attribution ?? {};
   const tags = ["private-hire-funnel", `lead-${outcome.replace("_", "-")}`, `event-${event.id}`];
 
+  const guestsCrm = `${crm(guests.label)} guests`;
+  const budgetCrm = crm(budget.label);
+
+  // Same wording as the fields, and absolute dates: it's read long after the visit.
   const summary = [
     event.label,
-    `${guests.label} guests`,
-    timeframeLabel,
-    `Budget ${budget.label}`,
+    guestsCrm,
+    exact ? timeframeLabel : timeframeCrm,
+    `Budget ${budgetCrm}`,
     `Call ${callbackDayLabel}, ${callbackTimeLabel}`,
   ].join(" · ");
 
@@ -63,13 +76,13 @@ export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, 
     // Event
     event_type: event.label,
     event_type_id: event.id,
-    guest_count: guests.label,
+    guest_count: guestsCrm,
     guest_count_min: guests.min,
     guest_count_max: guests.max,
     event_date: exact ? lead.eventDate! : "",
-    event_timeframe: timeframeLabel,
+    event_timeframe: timeframeCrm,
     event_timeframe_id: lead.timeframe,
-    budget: budget.label,
+    budget: budgetCrm,
     budget_min: budget.min,
     budget_max: budget.max,
 

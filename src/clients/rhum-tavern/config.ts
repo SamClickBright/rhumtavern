@@ -53,7 +53,7 @@ const PHOTO = {
     alt: "Bar in front of a wall of rum barrels filled with bottles",
   },
   barrelBeams: {
-    src: `${WP}/2025/04/Johnny-Stephens-Photography-6-0E8A5023-Edit-copy-scaled.jpg.webp`,
+    src: `${WP}/2025/04/Johnny-Stephens-Photography-6-0E8A5023-Edit-copy-scaled.jpg`,
     alt: "Shafts of light across a wall of rum barrels",
   },
   windowRoom: {
@@ -69,7 +69,7 @@ const PHOTO = {
     alt: "Daylight streaming through the windows onto the tables",
   },
   kraken: {
-    src: `${WP}/2026/01/EV-Kraken-RhumTavern-24Nov2025-0124-DB-3-1.jpg.webp`,
+    src: `${WP}/2026/01/EV-Kraken-RhumTavern-24Nov2025-0124-DB-3-1.jpg`,
     alt: "Kraken rum bottles displayed in an open treasure chest on moss",
   },
   // From the Instagram feed on rhumtavern.com (640px wide): fine for small tiles.
@@ -128,7 +128,7 @@ const config: ClientConfig = {
       width: 300,
       height: 110,
     },
-    favicon: `${WP}/2024/09/cropped-rlogo.png.webp`,
+    favicon: `${WP}/2024/09/cropped-rlogo.png`,
     heroImage: PHOTO.chandelier,
     eyebrow: "Now booking January and the rest of 2027",
     headline: "Hire a hidden pirate ship, just off Oxford Circus",

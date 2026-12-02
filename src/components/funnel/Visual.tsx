@@ -1,7 +1,7 @@
 "use client";
 
-import Image from "next/image";
-import { useState, type ReactNode } from "react";
+import Image, { getImageProps } from "next/image";
+import { useEffect, useState, type ReactNode } from "react";
 import type { ClientConfig, ImageAsset, KeyFact } from "@/config/types";
 import { Arch } from "@/components/Arch";
 import { cn, Headline, Logo } from "@/components/Brand";
@@ -9,35 +9,82 @@ import { MapPin, Phone } from "@/components/icons";
 import { Mark } from "@/components/Mark";
 import { pushEvent } from "@/lib/tracking";
 
-/** Cross-fades to a new photo whenever `image` changes (a response to the visitor's choice). */
-function CrossfadeImage({ image, sizes, preload }: { image: ImageAsset; sizes: string; preload?: boolean }) {
+/**
+ * Cross-fades to a new photo whenever `image` changes (a response to the
+ * visitor's choice). The current photo stays until the new one has loaded,
+ * so a slow image never leaves the panel black. `upcoming` photos are fetched
+ * once the browser is idle, so the first swap is usually instant.
+ */
+function CrossfadeImage({
+  image,
+  sizes,
+  preload,
+  upcoming,
+}: {
+  image: ImageAsset;
+  sizes: string;
+  preload?: boolean;
+  upcoming?: ImageAsset[];
+}) {
+  // layers[0] is on screen; a newer photo waits on top (invisible) until it loads.
   const [layers, setLayers] = useState<ImageAsset[]>([image]);
   const [current, setCurrent] = useState(image.src);
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
 
   if (image.src !== current) {
     setCurrent(image.src);
-    setLayers((prev) => [...prev.slice(-1), image]);
+    setLayers((prev) => {
+      const top = prev[prev.length - 1];
+      const base = prev.length > 1 && loaded.has(top.src) ? top : prev[0];
+      return base.src === image.src ? [base] : [base, image];
+    });
   }
+
+  useEffect(() => {
+    if (!upcoming?.length || !window.matchMedia("(min-width: 1024px)").matches) return;
+    const run = () => {
+      for (const img of upcoming) {
+        // Same srcset and sizes as the <Image> below, so the browser caches the file it will use.
+        const { props } = getImageProps({ src: img.src, alt: "", fill: true, sizes });
+        const el = new window.Image();
+        if (props.sizes) el.sizes = props.sizes;
+        if (props.srcSet) el.srcset = props.srcSet;
+        el.src = props.src;
+      }
+    };
+    // Safari has no requestIdleCallback.
+    const w = window as Window & { requestIdleCallback?: Window["requestIdleCallback"] };
+    if (w.requestIdleCallback) {
+      const id = w.requestIdleCallback(run, { timeout: 4000 });
+      return () => w.cancelIdleCallback(id);
+    }
+    const t = window.setTimeout(run, 2500);
+    return () => window.clearTimeout(t);
+  }, [upcoming, sizes]);
 
   return (
     <>
-      {layers.map((layer, i) => (
-        <div
-          key={layer.src}
-          className={cn("absolute inset-0", i > 0 && "animate-fade")}
-          onAnimationEnd={i > 0 ? () => setLayers((l) => l.slice(-1)) : undefined}
-        >
-          <Image
-            src={layer.src}
-            alt={layer.alt}
-            fill
-            sizes={sizes}
-            preload={preload && layer.src === layers[0].src && layers.length === 1}
-            style={layer.position ? { objectPosition: layer.position } : undefined}
-            className="object-cover"
-          />
-        </div>
-      ))}
+      {layers.map((layer, i) => {
+        const incoming = i > 0;
+        return (
+          <div
+            key={layer.src}
+            className={cn("absolute inset-0", incoming && (loaded.has(layer.src) ? "animate-fade" : "opacity-0"))}
+            onAnimationEnd={incoming ? () => setLayers((l) => l.slice(-1)) : undefined}
+          >
+            <Image
+              src={layer.src}
+              alt={layer.alt}
+              fill
+              sizes={sizes}
+              preload={preload && i === 0 && layers.length === 1}
+              onLoad={() => setLoaded((s) => (s.has(layer.src) ? s : new Set(s).add(layer.src)))}
+              style={layer.position ? { objectPosition: layer.position } : undefined}
+              className="object-cover"
+            />
+          </div>
+        );
+      })}
     </>
   );
 }
@@ -85,10 +132,13 @@ export function KeyFacts({ facts, size }: { facts: KeyFact[]; size: "panel" | "c
 export function DesktopVisual({
   config,
   image,
+  upcoming,
   children,
 }: {
   config: ClientConfig;
   image: ImageAsset;
+  /** Photos the panel may switch to next (fetched when idle). */
+  upcoming?: ImageAsset[];
   children?: ReactNode;
 }) {
   const b = config.branding;
@@ -111,7 +161,7 @@ export function DesktopVisual({
               />
             ) : (
               // No fixed panel photo: show the occasion the visitor picks.
-              <CrossfadeImage image={image} sizes="(min-width: 1024px) 50vw, 1px" preload />
+              <CrossfadeImage image={image} sizes="(min-width: 1024px) 50vw, 1px" preload upcoming={upcoming} />
             )}
             <div className="absolute inset-0 bg-[linear-gradient(to_bottom,color-mix(in_srgb,var(--c-panel)_30%,transparent)_0%,color-mix(in_srgb,var(--c-panel)_10%,transparent)_22%,color-mix(in_srgb,var(--c-panel)_72%,transparent)_52%,var(--c-panel)_84%)]" />
           </div>

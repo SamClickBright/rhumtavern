@@ -1,17 +1,26 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
-import type { ClientConfig, FunnelStepId, ImageAsset } from "@/config/types";
-import { cn, Logo } from "@/components/Brand";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode, type RefObject } from "react";
+import type { CallbackSlot, ClientConfig, FunnelStepId, ImageAsset } from "@/config/types";
+import { cn, Headline, Logo } from "@/components/Brand";
 import { Alert, ArrowLeft, Calendar, Lock, Phone, Spinner } from "@/components/icons";
 import { qualify } from "@/lib/qualification";
 import { normalisePhone, splitName, validateContact, type ContactErrors, type ContactInput } from "@/lib/contact";
-import { addDays, daysBetween, formatParts, isIsoDate, todayIn, upcomingCallbackDays } from "@/lib/dates";
+import { addDays, daysBetween, formatParts, hourIn, isIsoDate, todayIn, upcomingCallbackDays } from "@/lib/dates";
 import type { LeadRequest, LeadResponse } from "@/lib/lead";
 import { metaEvent, pushEvent } from "@/lib/tracking";
-import { captureAttribution, keys, readJson, removeKey, uuid, writeJson, type StoredResult } from "@/lib/storage";
-import { DateChoice, ImageChoice, ScaleMeter, Thumbnail, TileChoice, type Modality } from "./Choices";
+import {
+  captureAttribution,
+  keys,
+  PROGRESS_TTL_MS,
+  readJson,
+  removeKey,
+  uuid,
+  writeJson,
+  type StoredResult,
+} from "@/lib/storage";
+import { DateChoice, ImageChoice, Thumbnail, TileChoice, type Modality } from "./Choices";
 import { DesktopVisual, MobileHero } from "./Visual";
 
 const STEPS = ["event", "guests", "date", "budget", "callback", "contact"] as const satisfies readonly FunnelStepId[];
@@ -35,8 +44,10 @@ interface Progress {
   savedAt: number;
 }
 
-const PROGRESS_TTL_MS = 24 * 60 * 60_000;
 const AUTO_ADVANCE_MS = 360;
+
+/** Steps where tapping an answer moves on by itself. */
+const AUTO_STEPS: readonly StepId[] = ["event", "guests", "date", "budget"];
 
 const FIELD_STEP: Partial<Record<keyof LeadRequest, number>> = {
   eventType: 0,
@@ -92,9 +103,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
   const [stepError, setStepError] = useState<{ step: number; message: string } | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [clock, setClock] = useState<{ today: string; callbackDays: string[] } | null>(null);
+  const [clock, setClock] = useState<{ today: string; hour: number; callbackDays: string[] } | null>(null);
   // The answers so far rule the enquiry out (see `funnel.exit`): show the exit screen.
   const [exited, setExited] = useState(false);
+  // An answer was tapped and the next question is about to slide in.
+  const [advancing, setAdvancing] = useState(false);
 
   const session = useRef({ submissionId: "", startedAt: 0 });
   const stepRef = useRef(0);
@@ -131,6 +144,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   const selectedEvent = f.eventTypes.find((e) => e.id === answers.eventType);
   const visualImage: ImageAsset = selectedEvent?.image ?? config.branding.heroImage;
+  const eventImages = useMemo(() => f.eventTypes.flatMap((e) => (e.image ? [e.image] : [])), [f.eventTypes]);
+
+  // A slot that has already ended today isn't offered for a call today.
+  const slotOpen = (s: CallbackSlot, day = answers.callbackDay) =>
+    !(clock && day === clock.today && s.until !== undefined && clock.hour >= s.until);
   const clientErrors = validateContact(contact, cc);
   const errorFor = (k: keyof ContactInput) => serverErrors[k] ?? (touched[k] ? clientErrors[k] : undefined);
 
@@ -158,6 +176,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
     setClock({
       today: t,
+      hour: hourIn(config.venue.timezone, now),
       callbackDays: upcomingCallbackDays(config.venue.timezone, f.callback.weekdays, f.callback.daysToShow, now),
     });
     stepRef.current = initial;
@@ -184,6 +203,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
     } satisfies Progress);
   }, [answers, step, clock, config.id]);
 
+  // The saved step is on screen now: show the questions (see the resume script in layout.tsx).
+  useEffect(() => {
+    if (clock) document.documentElement.removeAttribute("data-resuming");
+  }, [clock]);
+
   // Browser back / forward moves between steps instead of leaving the page.
   useEffect(() => {
     const onPop = (e: PopStateEvent) => {
@@ -194,6 +218,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
       stepRef.current = target;
       focusOnStep.current = true;
       setExited(false);
+      setAdvancing(false);
       setStep(target);
     };
     window.addEventListener("popstate", onPop);
@@ -232,6 +257,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
   function goTo(target: number) {
     window.clearTimeout(advanceTimer.current);
     setExited(false);
+    setAdvancing(false);
     arrivedAt.current = now();
     setDirection(target < stepRef.current ? "back" : "forward");
     stepRef.current = target;
@@ -241,6 +267,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   function next() {
     const current = stepRef.current;
+    setAdvancing(false);
     if (current >= STEPS.length - 1) return;
     const id = STEPS[current];
     const latest = answersRef.current;
@@ -303,9 +330,18 @@ export function Funnel({ config }: { config: ClientConfig }) {
     setExited(false);
     if (advance) {
       window.clearTimeout(advanceTimer.current);
+      setAdvancing(true);
       // Let the selection animation land before moving on.
       advanceTimer.current = window.setTimeout(next, AUTO_ADVANCE_MS);
     }
+  }
+
+  function pickCallbackDay(day: string) {
+    // Today can rule out the slot already picked (e.g. Morning, after midday).
+    const closed = f.callback.slots.some((s) => s.id === answers.callbackTime && !slotOpen(s, day));
+    pick("callbackDay", day, false, closed ? { callbackTime: undefined } : undefined);
+    // The time picker sits below the days, under the sticky footer on phones.
+    reveal("callback-time");
   }
 
   /* -------------------------------- submission ------------------------------- */
@@ -507,7 +543,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
       <fieldset>
         <legend className="sr-only">{copy[id].title}</legend>
         <div className="grid gap-3">
-          {options.map((o, i) => (
+          {options.map((o) => (
             <TileChoice
               key={o.id}
               {...choiceBase}
@@ -516,7 +552,6 @@ export function Funnel({ config }: { config: ClientConfig }) {
               checked={answers[field] === o.id}
               label={id === "guests" ? `${o.label} guests` : o.label}
               description={o.description}
-              leading={<ScaleMeter level={i + 1} max={options.length} active={answers[field] === o.id} />}
               onPick={(v, adv) => pick(field, v, adv)}
             />
           ))}
@@ -535,6 +570,45 @@ export function Funnel({ config }: { config: ClientConfig }) {
       <fieldset>
         <legend className="sr-only">{copy.date.title}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
+          {/* First, because "check availability" means a date: people with one are the best leads. */}
+          {f.allowExactDate ? (
+            <div className="sm:col-span-2">
+              <TileChoice
+                {...choiceBase}
+                compact
+                name="timeframe"
+                value="exact"
+                checked={exact}
+                label="I have a date"
+                description="Pick it on the calendar"
+                leading={<Calendar className="shrink-0 text-brand" />}
+                onPick={(v) => {
+                  pick("timeframe", v, false);
+                  reveal("event-date");
+                }}
+              />
+              {exact ? (
+                <div className="mt-3 animate-fade rounded-2xl border border-action bg-surface p-4 sm:p-5">
+                  <label htmlFor="event-date" className="block text-[16px] font-bold text-brand">
+                    Your event date
+                  </label>
+                  <input
+                    id="event-date"
+                    type="date"
+                    autoFocus
+                    min={today || undefined}
+                    max={today ? addDays(today, 365 * 4) : undefined}
+                    value={answers.eventDate ?? ""}
+                    onChange={(e) => pick("eventDate", e.target.value || undefined, false)}
+                    aria-invalid={Boolean(dateError)}
+                    aria-describedby={dateError ? "event-date-error" : undefined}
+                    className="mt-2 block h-14 w-full appearance-none rounded-xl border border-ink/40 bg-canvas px-4 text-[16px] text-ink outline-none focus:border-action focus:ring-4 focus:ring-action/20"
+                  />
+                  {dateError ? <FieldError id="event-date-error">{dateError}</FieldError> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
           {f.timeframes.map((t) => (
             <TileChoice
               key={t.id}
@@ -548,53 +622,14 @@ export function Funnel({ config }: { config: ClientConfig }) {
               onPick={(v, adv) => pick("timeframe", v, adv, { eventDate: undefined })}
             />
           ))}
-          {f.allowExactDate ? (
-            <TileChoice
-              {...choiceBase}
-              compact
-              name="timeframe"
-              value="exact"
-              checked={exact}
-              label="I have a date"
-              description="Pick it on the calendar"
-              leading={<Calendar className="shrink-0 text-brand" />}
-              onPick={(v) => {
-                pick("timeframe", v, false);
-                // Bring the date field above the sticky footer on small screens.
-                window.setTimeout(
-                  () => document.getElementById("event-date")?.scrollIntoView({ block: "center", behavior: "smooth" }),
-                  80,
-                );
-              }}
-            />
-          ) : null}
         </div>
-        {exact ? (
-          <div className="mt-4 animate-fade-up rounded-2xl border border-action bg-surface p-4 sm:p-5">
-            <label htmlFor="event-date" className="block text-[16px] font-bold text-brand">
-              Your event date
-            </label>
-            <input
-              id="event-date"
-              type="date"
-              autoFocus
-              min={today || undefined}
-              max={today ? addDays(today, 365 * 4) : undefined}
-              value={answers.eventDate ?? ""}
-              onChange={(e) => pick("eventDate", e.target.value || undefined, false)}
-              aria-invalid={Boolean(dateError)}
-              aria-describedby={dateError ? "event-date-error" : undefined}
-              className="mt-2 block h-14 w-full appearance-none rounded-xl border border-line bg-canvas px-4 text-[16px] text-ink outline-none focus:border-action focus:ring-4 focus:ring-action/20"
-            />
-            {dateError ? <FieldError id="event-date-error">{dateError}</FieldError> : null}
-          </div>
-        ) : null}
       </fieldset>
     );
   }
 
   if (id === "callback") {
     const days = clock?.callbackDays ?? [];
+    const slots = f.callback.slots.filter((s) => slotOpen(s));
     content = (
       <div className="space-y-8">
         <fieldset>
@@ -614,7 +649,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                   top={top}
                   main={parts.day}
                   bottom={parts.monthShort}
-                  onPick={(v) => pick("callbackDay", v, false)}
+                  onPick={pickCallbackDay}
                 />
               );
             })}
@@ -629,13 +664,13 @@ export function Funnel({ config }: { config: ClientConfig }) {
             main="Any day"
             bottom="We'll call on the next free day"
             className="mt-2.5 w-full"
-            onPick={(v) => pick("callbackDay", v, false)}
+            onPick={pickCallbackDay}
           />
         </fieldset>
-        <fieldset>
+        <fieldset id="callback-time" className="scroll-mt-24">
           <legend className="mb-3 text-[18px] font-bold text-brand">Pick a time</legend>
           <div className="grid grid-cols-2 gap-2.5">
-            {f.callback.slots.map((s) => (
+            {slots.map((s) => (
               <TileChoice
                 key={s.id}
                 {...choiceBase}
@@ -649,7 +684,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
               />
             ))}
             {/* Full width when it would otherwise sit alone in half a row. */}
-            <div className={f.callback.slots.length % 2 === 0 ? "col-span-2" : undefined}>
+            <div className={slots.length % 2 === 0 ? "col-span-2" : undefined}>
               <TileChoice
                 {...choiceBase}
                 compact
@@ -765,12 +800,36 @@ export function Funnel({ config }: { config: ClientConfig }) {
   const heading = copy[id];
   const exit = exited ? f.exit : undefined;
 
+  // The gold button only appears when it does something. Until then a hint
+  // says what to do, so a dead button never sits under the thumb.
+  const showButton = isContact || (canContinue && !advancing);
+  let hint = "";
+  if (!showButton && !advancing) {
+    if (id === "callback") {
+      hint = answers.callbackDay
+        ? "Pick a time to carry on"
+        : answers.callbackTime
+          ? "Pick a day to carry on"
+          : "Pick a day and a time to carry on";
+    } else if (id === "date" && answers.timeframe === "exact") {
+      hint = "Choose your date to carry on";
+    } else if (AUTO_STEPS.includes(id)) {
+      hint = "Tap an answer to carry on";
+    }
+  }
+
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-      <DesktopVisual config={config} image={visualImage} />
+      <DesktopVisual config={config} image={visualImage} upcoming={eventImages} />
 
-      {/* overflow-x-clip (not hidden) keeps the sticky header/footer working. */}
-      <main id="enquire" className="relative flex min-h-dvh flex-col overflow-x-clip">
+      {/* overflow-x-clip (not hidden) keeps the sticky header/footer working.
+          data-progress tells the sticky bar how far the visitor has got. */}
+      <main
+        id="enquire"
+        data-progress={exited ? 0 : step}
+        data-steps={STEPS.length}
+        className="relative flex min-h-dvh flex-col overflow-x-clip"
+      >
         <MobileHeader config={config} />
 
         <header className="hidden items-center justify-end px-14 pt-9 lg:flex xl:px-20">
@@ -783,9 +842,18 @@ export function Funnel({ config }: { config: ClientConfig }) {
           </a>
         </header>
 
-        {step === 0 ? <MobileHero config={config} /> : null}
+        <div className="resume-hide">
+          {step === 0 ? (
+            <MobileHero config={config} />
+          ) : (
+            // Phones only show the headline on question 1; keep a page heading for screen readers.
+            <h1 className="sr-only lg:hidden">
+              <Headline text={config.branding.headline} />
+            </h1>
+          )}
+        </div>
 
-        <div className="relative flex flex-1 flex-col px-5 pt-6 sm:px-8 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
+        <div className="resume-hide relative flex flex-1 flex-col px-5 pt-6 sm:px-8 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
           <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:flex-none">
             {exit ? (
               <ExitScreen
@@ -829,10 +897,9 @@ export function Funnel({ config }: { config: ClientConfig }) {
               {content}
             </div>
 
-            {step === 0 && !canContinue ? (
-              <p className="mt-auto pt-7 pb-8 text-[16px] leading-relaxed text-muted lg:mt-8 lg:pb-0">
-                {config.branding.reassurance}
-              </p>
+            {step === 0 && !showButton ? (
+              // Question 1 moves on as soon as an answer is tapped: no footer needed.
+              <div aria-hidden className="mt-auto pb-8 lg:pb-0" />
             ) : (
             <footer className="pb-safe sticky bottom-0 z-20 -mx-5 mt-auto border-t border-line bg-canvas/92 px-5 pt-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mt-9 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
               <div className="mt-4 flex items-center gap-3 lg:mt-0">
@@ -848,13 +915,13 @@ export function Funnel({ config }: { config: ClientConfig }) {
                   </button>
                 ) : null}
 
-                {(
+                {showButton ? (
                   <button
                     type={isContact ? "submit" : "button"}
                     form={isContact ? "contact-form" : undefined}
                     onClick={isContact ? undefined : next}
-                    disabled={!canContinue || submitting}
-                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[18px] font-bold transition-colors disabled:cursor-not-allowed disabled:bg-surface disabled:text-muted disabled:shadow-[inset_0_0_0_1px_var(--c-border)]"
+                    disabled={submitting}
+                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[18px] font-bold transition-colors disabled:cursor-wait"
                   >
                     {submitting ? (
                       <>
@@ -864,9 +931,12 @@ export function Funnel({ config }: { config: ClientConfig }) {
                       <>{isContact ? "Check availability" : "Continue"}</>
                     )}
                   </button>
+                ) : (
+                  <p className="flex h-14 min-w-0 flex-1 items-center pl-1 text-[16.5px] leading-snug font-medium text-muted">
+                    {hint}
+                  </p>
                 )}
               </div>
-              <p className="mt-3.5 hidden text-[16px] text-muted lg:block">{config.branding.reassurance}</p>
             </footer>
             )}
             </>
@@ -1045,7 +1115,7 @@ function Field({
         aria-describedby={describedBy}
         className={cn(
           "mt-2 block h-14 w-full rounded-xl border bg-surface px-4 text-[17px] text-brand transition-[border-color,box-shadow] outline-none focus:border-action focus:ring-4 focus:ring-action/20",
-          error ? "border-danger/60" : "border-line",
+          error ? "border-danger/60" : "border-ink/40",
         )}
       />
       {error ? (
@@ -1076,17 +1146,46 @@ function Summary({ config, answers }: { config: ClientConfig; answers: Answers }
     f.budgetRanges.find((b) => b.id === answers.budget)?.label,
   ].filter(Boolean) as string[];
 
+  const slot = f.callback.slots.find((s) => s.id === answers.callbackTime);
+  const day =
+    answers.callbackDay === "any"
+      ? "on the next free day"
+      : answers.callbackDay && isIsoDate(answers.callbackDay)
+        ? (() => {
+            const p = formatParts(answers.callbackDay);
+            return `on ${p.weekdayShort} ${p.dayMonth}`;
+          })()
+        : null;
+  const time = slot ? (
+    <>
+      {slot.label.toLowerCase()} <span className="whitespace-nowrap">({slot.description})</span>
+    </>
+  ) : answers.callbackTime === "any" ? (
+    "any time"
+  ) : null;
+
+  // A plain recap, not chips: chips look tappable, and these aren't.
+  // inline-block keeps each answer on one line where it fits ("Fri 22 Jan", not "Fri / 22 Jan").
   return (
-    <ul aria-label="Your answers" className="flex flex-wrap gap-2 pb-1">
-      {items.map((item) => (
-        <li
-          key={item}
-          className="rounded-lg border border-line bg-surface px-3 py-1.5 text-[15px] font-bold text-brand"
-        >
-          {item}
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-1.5 border-l-2 border-line pl-4 text-[16px] leading-relaxed">
+      <p className="text-ink">
+        <span className="sr-only">Your answers: </span>
+        {items.map((item, i) => (
+          <span key={item}>
+            {i > 0 ? " · " : null}
+            <span className="inline-block">{item}</span>
+          </span>
+        ))}
+      </p>
+      {day && time ? (
+        <p className="flex items-start gap-2 font-bold text-brand">
+          <Phone width={16} height={16} className="mt-[0.3em] shrink-0" />
+          <span>
+            We&apos;ll call you <span className="whitespace-nowrap">{day}</span>, {time}
+          </span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -1098,6 +1197,23 @@ function now() {
 
 function elapsedSince(start: number) {
   return Math.max(0, Date.now() - start);
+}
+
+/**
+ * Scroll a field into view when it's off screen or hidden under the sticky
+ * footer (phones), e.g. the time picker after a day is picked.
+ */
+function reveal(id: string) {
+  window.setTimeout(() => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const footer = document.querySelector("#enquire footer");
+    const bottom = Math.min(footer?.getBoundingClientRect().top ?? Infinity, window.innerHeight);
+    const r = el.getBoundingClientRect();
+    if (r.top >= 72 && r.bottom <= bottom) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+  }, 80);
 }
 
 function stepAnswer(id: StepId, a: Answers): string | undefined {

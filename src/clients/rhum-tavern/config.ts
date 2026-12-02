@@ -249,10 +249,11 @@ const config: ClientConfig = {
     callback: {
       weekdays: [1, 2, 3, 4, 5, 6],
       daysToShow: 6,
+      // `until` hides a slot for "today" once it has ended.
       slots: [
-        { id: "morning", label: "Morning", description: "10am – 12pm" },
-        { id: "afternoon", label: "Afternoon", description: "12pm – 5pm" },
-        { id: "evening", label: "Evening", description: "5pm – 8pm" },
+        { id: "morning", label: "Morning", description: "10am – 12pm", until: 12 },
+        { id: "afternoon", label: "Afternoon", description: "12pm – 5pm", until: 17 },
+        { id: "evening", label: "Evening", description: "5pm – 8pm", until: 20 },
       ],
     },
 
@@ -296,7 +297,8 @@ const config: ClientConfig = {
     stepCopy: {
       event: {
         title: "What are you planning?",
-        subtitle: "Pick the closest match. You can change it later.",
+        // Shown before the first tap, where it encourages people to start.
+        subtitle: "Six quick questions, about a minute. No obligation to book.",
       },
       guests: {
         title: "How many guests?",
@@ -304,12 +306,13 @@ const config: ClientConfig = {
       },
       date: {
         title: "When is it?",
-        subtitle: "Pick a month, or choose your date if you already have one.",
+        subtitle: "Choose your date if you have one, or pick a month.",
       },
       budget: {
         title: "What's your budget for food and drink?",
+        // The per-head figures come from the space prices below (£30 / £40 / £55 a head).
         subtitle:
-          "Private hire works on a minimum spend: no hire fee, just what your group eats and drinks on the night. VAT and service included.",
+          "Minimum spends work out at £30 – £55 a head. There's no hire fee, just what your group eats and drinks on the night, VAT and service included.",
       },
       callback: {
         title: "When's best for a quick call?",
@@ -557,18 +560,18 @@ const config: ClientConfig = {
 
     extras: {
       title: "Entertainment and extras",
-      intro: "Turn the night up with a band, a DJ or performers who belong on a pirate ship.",
+      intro: "Book a band, our resident DJ, or performers who suit a pirate ship.",
       note: "Charged on top of your minimum spend. Performers do 2 to 3 sets.",
       groups: [
         {
           title: "Performers",
+          // Six acts share one price, so they share one row.
           rows: [
-            { name: "Fire breather", detail: "2 hours", price: "£350" },
-            { name: "Burlesque dancer", detail: "2 hours", price: "£350" },
-            { name: "Contortionist", detail: "2 hours", price: "£350" },
-            { name: "Pirate re-enactor", detail: "2 hours", price: "£350" },
-            { name: "Bubble performer", detail: "2 hours", price: "£350" },
-            { name: "Magician", detail: "2 hours", price: "£350" },
+            {
+              name: "Any one performer",
+              detail: "Fire breather, burlesque dancer, contortionist, pirate re-enactor, bubble performer or magician, for 2 hours",
+              price: "£350",
+            },
             { name: "Snake charmer", detail: "2 hours", price: "£400" },
           ],
         },
@@ -592,9 +595,11 @@ const config: ClientConfig = {
       ],
     },
 
+    // The first photo fills the big slot, so it must be a full-size one; the
+    // 640px Instagram photos go in the small tiles.
     gallery: {
       title: "Nights aboard The Inferno",
-      images: [PHOTO.firePerformer, PHOTO.creators, PHOTO.flames, PHOTO.curtainedBar],
+      images: [PHOTO.curtainedBar, PHOTO.firePerformer, PHOTO.flames, PHOTO.creators],
     },
 
     howItWorks: {
@@ -609,14 +614,14 @@ const config: ClientConfig = {
           text: "At the day and time you picked, to check your date and talk through menus, drinks and entertainment.",
         },
         {
-          title: "Lock in your date",
-          text: "Come for a viewing if you'd like, then confirm your booking and we'll take care of the rest.",
+          title: "Confirm your booking",
+          text: "Come for a viewing first if you like. Your events manager then sorts menus, pre-orders and the details.",
         },
       ],
     },
 
     faqs: {
-      title: "Questions, answered",
+      title: "Before you book",
       items: [
         {
           question: "What does minimum spend mean?",

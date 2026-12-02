@@ -12,6 +12,9 @@ export const keys = {
   attribution: "phf:attribution",
 };
 
+/** Saved funnel answers are resumed for a day. */
+export const PROGRESS_TTL_MS = 24 * 60 * 60_000;
+
 export function readJson<T>(key: string): T | null {
   try {
     const raw = window.sessionStorage.getItem(key);

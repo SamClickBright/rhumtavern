@@ -10,10 +10,14 @@ import { BackToFunnel, CallLink } from "./VenueActions";
  * Once the visitor has scrolled past the questions to read about the venue,
  * keeps a way back in reach: a bar along the bottom on phones, along the top
  * on desktop. Hidden again near the closing call to action, which says the
- * same thing.
+ * same thing (it's the only other "Check availability" button below the
+ * funnel, so two gold buttons never show at once). Once some questions are
+ * answered it says "Finish your enquiry" rather than starting over.
  */
 export function StickyCta({ config }: { config: ClientConfig }) {
   const [show, setShow] = useState(false);
+  // Questions still to answer, once the visitor has started (0 = not started).
+  const [left, setLeft] = useState(0);
 
   useEffect(() => {
     const funnel = document.getElementById("enquire");
@@ -21,7 +25,13 @@ export function StickyCta({ config }: { config: ClientConfig }) {
     if (!funnel) return;
     let pastFunnel = false;
     let atEnd = false;
-    const update = () => setShow(pastFunnel && !atEnd);
+    const update = () => {
+      // The funnel is off screen whenever the bar shows, so its step can't change meanwhile.
+      const step = Number(funnel.dataset.progress ?? 0);
+      const total = Number(funnel.dataset.steps ?? 0);
+      setLeft(step > 0 && total > step ? total - step : 0);
+      setShow(pastFunnel && !atEnd);
+    };
 
     const funnelObserver = new IntersectionObserver(([e]) => {
       pastFunnel = !e.isIntersecting && e.boundingClientRect.bottom <= 0;
@@ -66,7 +76,11 @@ export function StickyCta({ config }: { config: ClientConfig }) {
         <a href={config.venue.websiteUrl} aria-label={`${config.venue.name} website`} className="hidden lg:block">
           <Logo config={config} variant="dark" className="h-12" />
         </a>
-        <p className="hidden flex-1 text-[16px] font-bold text-ink lg:block">{config.branding.reassurance}</p>
+        <p className="hidden flex-1 text-[16px] font-bold text-ink lg:block">
+          {left
+            ? `${left} ${left === 1 ? "question" : "questions"} left. Your answers are saved.`
+            : config.branding.reassurance}
+        </p>
         <CallLink
           href={`tel:${c.phoneHref}`}
           venue={venue}
@@ -82,7 +96,7 @@ export function StickyCta({ config }: { config: ClientConfig }) {
           location="sticky_bar"
           className="btn-primary inline-flex h-14 flex-1 items-center justify-center rounded-full px-7 text-[18px] font-bold transition-colors lg:h-12 lg:flex-none"
         >
-          Check availability
+          {left ? "Finish your enquiry" : "Check availability"}
         </BackToFunnel>
       </div>
     </div>

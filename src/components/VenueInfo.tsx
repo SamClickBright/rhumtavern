@@ -13,7 +13,8 @@ const h2 = "font-display text-[2.15rem] leading-[1.06] font-medium tracking-[-0.
 /**
  * Venue information below the funnel, in the order a planner asks: which
  * space fits and what it costs, what's included, food and drink, what the
- * night looks like, extras, how booking works, FAQs and where to find us.
+ * night looks like, extras, FAQs, then how booking works (in the closing call
+ * to action) and where to find us.
  * All content comes from `config.landing`; each block renders only if it's
  * configured.
  */
@@ -127,7 +128,10 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
 
       {l.about ? (
         <section className="bg-canvas py-16 sm:py-24">
-          <div className={`${wrap} grid items-end gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
+          {/* An arch sits on the text's baseline; a plain photo centres on it, so no empty block above. */}
+          <div
+            className={`${wrap} grid gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20 ${arch ? "items-end" : "lg:items-center"}`}
+          >
             {arch ? (
               <Arch className="mx-auto aspect-[4/5] w-full max-w-[380px] lg:mx-0 lg:max-w-none">
                 <Image
@@ -188,24 +192,26 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         <section className="border-t border-line bg-canvas py-16 sm:py-24">
           <div className={wrap}>
             <h2 className={`${h2} text-brand`}>{l.gallery.title}</h2>
-            <div className="mt-10 grid grid-cols-2 gap-3 sm:gap-4 lg:h-[560px] lg:grid-cols-[1.35fr_1fr_1fr] lg:grid-rows-2">
+            {/*
+              The first photo gets the big slot; the rest are small portrait tiles,
+              so 640px Instagram photos never stretch to full width and go soft.
+            */}
+            <div className="mt-10 grid grid-cols-3 gap-3 sm:gap-4 lg:h-[480px] lg:grid-cols-[1.7fr_1fr_1fr_1fr]">
               {l.gallery.images.slice(0, 4).map((img, i) => (
                 <div
                   key={img.src}
                   className={[
                     "relative overflow-hidden bg-brand",
                     i === 0
-                      ? `col-span-2 aspect-[16/10] lg:col-span-1 lg:row-span-2 lg:aspect-auto ${arch ? "rounded-t-full" : "rounded-[14px]"}`
-                      : "",
-                    i === 1 || i === 2 ? "aspect-square rounded-[14px] lg:aspect-auto" : "",
-                    i === 3 ? "col-span-2 aspect-[16/9] rounded-[14px] lg:aspect-auto" : "",
+                      ? `col-span-3 aspect-[16/10] lg:col-span-1 lg:aspect-auto ${arch ? "rounded-t-full" : "rounded-[14px]"}`
+                      : "aspect-[4/5] rounded-[14px] lg:aspect-auto",
                   ].join(" ")}
                 >
                   <Image
                     src={img.src}
                     alt={img.alt}
                     fill
-                    sizes={i === 0 || i === 3 ? "(min-width: 1024px) 480px, 100vw" : "(min-width: 1024px) 340px, 50vw"}
+                    sizes={i === 0 ? "(min-width: 1152px) 420px, (min-width: 1024px) 36vw, 100vw" : "(min-width: 1024px) 250px, 33vw"}
                     style={img.position ? { objectPosition: img.position } : undefined}
                     className="object-cover"
                   />
@@ -251,39 +257,6 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         </section>
       ) : null}
 
-      {l.howItWorks ? (
-        <section className="border-t border-line bg-surface py-16 sm:py-24">
-          <div className={wrap}>
-            <h2 className={`${h2} max-w-2xl text-brand`}>{l.howItWorks.title}</h2>
-            {/* A real sequence, so it's numbered and joined by a line. */}
-            <ol className="relative mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-              <span
-                aria-hidden
-                className="absolute top-5 bottom-5 left-5 w-px bg-line md:top-5 md:right-[calc(33.333%-41px)] md:bottom-auto md:left-5 md:h-px md:w-auto"
-              />
-              {l.howItWorks.steps.map((s, i) => (
-                <li key={s.title} className="relative flex gap-5 md:block">
-                  <span className="relative z-10 grid size-11 shrink-0 place-items-center rounded-full border-2 border-brand bg-surface font-display text-[1.3rem] text-brand">
-                    {i + 1}
-                  </span>
-                  <div className="md:mt-6 md:pr-6">
-                    <p className="text-[20px] font-bold text-brand">{s.title}</p>
-                    <p className="mt-2 max-w-[38ch] text-[17px] leading-relaxed text-ink">{s.text}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <BackToFunnel
-              venue={venue}
-              location="how_it_works"
-              className="btn-primary mt-12 inline-flex h-14 items-center justify-center rounded-full px-8 text-[18px] font-bold transition-colors"
-            >
-              Check availability
-            </BackToFunnel>
-          </div>
-        </section>
-      ) : null}
-
       {l.faqs?.items.length ? (
         <section className="border-t border-line bg-canvas py-16 sm:py-24">
           <div className={`${wrap} grid gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20`}>
@@ -307,9 +280,26 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
         <div className={`${wrap} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end lg:gap-20`}>
           <div>
             <h2 className={h2}>Check availability for your date</h2>
-            <p className="mt-4 max-w-[52ch] text-[18.5px] leading-relaxed text-panel-contrast/90">
-              Popular dates go quickly. Answer six quick questions and we&apos;ll call you at a time that suits you.
-            </p>
+            {/* What happens after the questions, said once, right next to the button that starts it. */}
+            {l.howItWorks?.steps.length ? (
+              <ol aria-label={l.howItWorks.title} className="mt-7 max-w-[56ch] space-y-5">
+                {l.howItWorks.steps.map((s, i) => (
+                  <li key={s.title} className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3">
+                    <span aria-hidden className="tabular font-display text-[1.45rem] leading-[1.15] text-panel-accent">
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className="text-[18.5px] font-bold">{s.title}</p>
+                      <p className="mt-1 text-[17px] leading-relaxed text-panel-contrast/90">{s.text}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="mt-4 max-w-[52ch] text-[18.5px] leading-relaxed text-panel-contrast/90">
+                Answer six quick questions and we&apos;ll call you at a time that suits you.
+              </p>
+            )}
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <BackToFunnel
                 venue={venue}
@@ -347,7 +337,7 @@ export function VenueInfo({ config }: { config: ClientConfig }) {
                         href={l.visit.mapUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-1 block font-bold text-action underline underline-offset-4"
+                        className="mt-1 block font-bold text-panel-contrast underline underline-offset-4 hover:decoration-2"
                       >
                         Open in Google Maps
                       </a>

@@ -187,6 +187,19 @@ html[data-body="alegreya-sans"] body {
   color-scheme: light;
 }
 
+/*
+ * A returning visitor's saved question is restored once the page is
+ * interactive; hide question 1 until then so it doesn't flash. If scripts
+ * never run, it shows anyway after 1.5s.
+ */
+html[data-resuming] .resume-hide {
+  visibility: hidden;
+  animation: resume-show 0s 1.5s forwards;
+}
+@keyframes resume-show {
+  to { visibility: visible; }
+}
+
 /* Alegreya headings: the bold cut, so they hold up on dark backgrounds. */
 html[data-display="alegreya"] .font-display {
   font-weight: 700;

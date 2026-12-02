@@ -1,9 +1,22 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import type { CSSProperties } from "react";
 import { getClientConfig } from "@/clients";
 import { fontClasses } from "@/lib/fonts";
+import { keys, PROGRESS_TTL_MS } from "@/lib/storage";
 import { GtmNoScript, TrackingScripts } from "@/components/TrackingScripts";
 import "./globals.css";
+
+/**
+ * Runs before hydration. A visitor with saved answers is put back on their
+ * question once the funnel hydrates; until then `data-resuming` hides
+ * question 1 so it doesn't flash first (globals.css, `.resume-hide`). The
+ * funnel removes the attribute. Harmless on other pages: nothing there hides.
+ */
+function resumeScript(clientId: string) {
+  const key = JSON.stringify(keys.progress(clientId));
+  return `try{var p=JSON.parse(sessionStorage.getItem(${key})||"null");if(p&&p.step>0&&Date.now()-p.savedAt<${PROGRESS_TTL_MS})document.documentElement.setAttribute("data-resuming","")}catch(e){}`;
+}
 
 function siteUrl() {
   const explicit = process.env.SITE_URL;
@@ -81,7 +94,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   } as CSSProperties;
 
   return (
+    // suppressHydrationWarning: the resume script below may add data-resuming before React loads.
     <html
+      suppressHydrationWarning
       lang="en-GB"
       data-display={c.theme.fonts.display}
       data-body={c.theme.fonts.body}
@@ -89,6 +104,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       style={vars}
     >
       <body className="min-h-dvh bg-canvas font-sans text-ink">
+        <Script id="resume-funnel" strategy="beforeInteractive">
+          {resumeScript(c.id)}
+        </Script>
         {trackingEnabled ? <GtmNoScript tracking={c.tracking} /> : null}
         {children}
         {trackingEnabled ? <TrackingScripts tracking={c.tracking} /> : null}

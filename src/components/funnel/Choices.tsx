@@ -46,11 +46,12 @@ function Marker({ checked, onPhoto }: { checked: boolean; onPhoto?: boolean }) {
       aria-hidden
       className={cn(
         "grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200",
+        // Hover brightens the ring but never turns it gold: gold means picked.
         checked
           ? "border-action bg-action text-action-contrast"
           : onPhoto
-            ? "border-white/85 bg-black/35 group-hover:border-action"
-            : "border-ink/40 bg-canvas group-hover:border-action",
+            ? "border-white/85 bg-black/35 group-hover:border-white group-hover:bg-black/55"
+            : "border-ink/45 bg-canvas group-hover:border-ink/85",
       )}
     >
       {checked ? <Check width={14} height={14} className="animate-pop" /> : null}
@@ -58,11 +59,15 @@ function Marker({ checked, onPhoto }: { checked: boolean; onPhoto?: boolean }) {
   );
 }
 
-/** Option frame: visible edge at rest, action-coloured edge on hover and when picked. */
+/**
+ * Option frame. At rest the edge is at least 3:1 against the page so each
+ * option reads as something to tap; hover makes it brighter, still neutral;
+ * only a picked option goes gold.
+ */
 const frame = (checked: boolean) =>
   checked
     ? "border-action bg-[color-mix(in_srgb,var(--c-action)_9%,var(--c-surface))] shadow-[0_0_0_1px_var(--c-action)]"
-    : "border-line bg-surface hover:border-[color-mix(in_srgb,var(--c-action)_70%,var(--c-border))]";
+    : "border-ink/40 bg-surface hover:border-ink/75";
 
 /* --------------------------------- photo card -------------------------------- */
 
@@ -181,7 +186,7 @@ export function DateChoice({
         wide ? "min-h-[64px] py-3" : "min-h-[96px] py-3",
         checked
           ? "border-action bg-action text-action-contrast"
-          : "border-line bg-surface text-brand hover:border-[color-mix(in_srgb,var(--c-action)_70%,var(--c-border))]",
+          : "border-ink/40 bg-surface text-brand hover:border-ink/75",
         focusRing,
         className,
       )}
@@ -200,25 +205,5 @@ export function DateChoice({
       </span>
       <span className={cn("mt-1 text-[15px]", checked ? "text-action-contrast/85" : "text-muted")}>{bottom}</span>
     </label>
-  );
-}
-
-/* --------------------------------- scale meter -------------------------------- */
-
-/** Little rising bars that hint at size: guests, budget. */
-export function ScaleMeter({ level, max, active }: { level: number; max: number; active: boolean }) {
-  return (
-    <span aria-hidden className="flex h-7 w-9 shrink-0 items-end justify-center gap-[3px]">
-      {Array.from({ length: max }, (_, i) => (
-        <span
-          key={i}
-          className={cn(
-            "w-[4px] rounded-full transition-colors duration-200",
-            i < level ? (active ? "bg-action" : "bg-ink/55") : "bg-line",
-          )}
-          style={{ height: `${28 + (i / Math.max(max - 1, 1)) * 72}%` }}
-        />
-      ))}
-    </span>
   );
 }

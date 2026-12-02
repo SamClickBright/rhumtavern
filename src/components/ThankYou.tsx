@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { ClientConfig, ImageAsset } from "@/config/types";
 import { cn, Logo } from "@/components/Brand";
-import { ArrowLeft, Check, Mail, Phone } from "@/components/icons";
+import { ArrowLeft, Mail, Phone } from "@/components/icons";
 import { formatParts, isIsoDate } from "@/lib/dates";
 import { metaEvent, pushEvent } from "@/lib/tracking";
 import { keys, readJson, writeJson, type StoredResult } from "@/lib/storage";
@@ -115,10 +115,11 @@ export function ThankYou({ config }: { config: ClientConfig }) {
             <h1 className="mt-7 font-display text-[2.35rem] leading-[1.06] font-medium tracking-[-0.02em] text-brand text-balance sm:text-[2.9rem]">
               {headline}
             </h1>
-            <p className="mt-4 max-w-[54ch] text-[18px] leading-relaxed text-muted text-pretty">{body}</p>
+            <p className="mt-4 max-w-[54ch] text-[18px] leading-relaxed text-ink text-pretty">{body}</p>
 
+            {/* The call is what happens next, so it's the focus of the page. */}
             {showCallback ? (
-              <div className="mt-9 flex items-center gap-5 rounded-2xl border border-line bg-surface p-5">
+              <div className="mt-9 flex items-center gap-5 rounded-2xl border border-ink/30 bg-surface p-5 sm:p-6">
                 {/* Calendar block for the call, matching the picker. */}
                 <div className="flex h-[96px] w-[80px] shrink-0 flex-col items-center justify-center self-start rounded-xl bg-brand text-brand-contrast">
                   {callDate ? (
@@ -132,12 +133,12 @@ export function ThankYou({ config }: { config: ClientConfig }) {
                   )}
                 </div>
                 <div className="flex min-w-0 flex-col justify-center">
-                  <p className="text-[18px] font-semibold text-ink">
+                  <p className="text-[20px] leading-snug font-bold text-brand">
                     {callDate
-                      ? `We'll call you on ${callDate.weekdayLong} ${callDate.day} ${callDate.monthLong}`
+                      ? `We'll call you on ${callDate.weekdayLong} ${callDate.day} ${callDate.monthLong}`
                       : "We'll call you on the next free day"}
                   </p>
-                  <p className="mt-1 text-[16.5px] text-muted">{timeLabel}</p>
+                  <p className="mt-1 text-[17px] text-ink">{timeLabel}</p>
                   <p className="mt-3 text-[15px] text-muted">
                     The call comes from <span className="tabular font-semibold whitespace-nowrap text-ink">{config.contact.phone}</span>.
                     Save it so you know it&apos;s us.
@@ -146,42 +147,19 @@ export function ThankYou({ config }: { config: ClientConfig }) {
               </div>
             ) : null}
 
-            {showCallback ? (
-              <ol className="mt-9 space-y-5">
-                {[
-                  { title: "We check your date", text: "Our team looks at availability for your event." },
-                  { title: "We call you", text: "A quick chat about your plans, menu and guests." },
-                  { title: "You get your package", text: "Tailored to your numbers and your budget." },
-                ].map((s, i) => (
-                  <li key={s.title} className="flex gap-4">
-                    <span
-                      className={cn(
-                        "grid size-9 shrink-0 place-items-center rounded-full font-display text-[1.1rem]",
-                        i === 0 ? "bg-brand text-brand-contrast" : "border border-brand/40 text-brand",
-                      )}
-                    >
-                      {i === 0 ? <Check width={15} height={15} /> : i + 1}
-                    </span>
-                    <div>
-                      <p className="text-[17.5px] font-semibold text-ink">{s.title}</p>
-                      <p className="text-[16px] text-muted">{s.text}</p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            ) : null}
-
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            {/* Nothing is left to do, so no gold button: calling or emailing is optional. */}
+            <p className="mt-10 text-[16.5px] font-bold text-ink">Need us sooner?</p>
+            <div className="mt-3 flex flex-col gap-3 sm:flex-row">
               <a
                 href={`tel:${config.contact.phoneHref}`}
                 onClick={() => pushEvent("click_to_call", { venue: config.id, location: "thank_you" })}
-                className="btn-primary tabular inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[17px] font-semibold transition-colors"
+                className="tabular inline-flex h-14 items-center justify-center gap-2 rounded-full border border-ink/30 px-6 text-[17px] font-bold text-brand transition-colors hover:border-ink/60 sm:flex-1"
               >
                 <Phone width={18} height={18} /> Call {config.contact.phone}
               </a>
               <a
                 href={`mailto:${config.contact.email}`}
-                className="inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full border border-ink/20 bg-surface px-6 text-[17px] font-semibold text-brand transition-colors hover:border-ink/45"
+                className="inline-flex h-14 items-center justify-center gap-2 rounded-full border border-ink/30 px-6 text-[17px] font-bold text-brand transition-colors hover:border-ink/60 sm:flex-1"
               >
                 <Mail width={18} height={18} /> Email us
               </a>

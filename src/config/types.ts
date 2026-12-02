@@ -70,6 +70,8 @@ export interface CallbackSlot {
   label: string;
   /** e.g. "9am – 12pm" */
   description: string;
+  /** Hour the slot ends (venue time, 0 – 23). Once it has passed, the slot isn't offered for today. */
+  until?: number;
 }
 
 export interface OutcomeCopy {

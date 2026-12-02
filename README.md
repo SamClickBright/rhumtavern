@@ -162,7 +162,7 @@ Conversion events fire once per enquiry: refreshing or revisiting `/thank-you` d
 
 ### GTM / server-side GTM
 
-**Rhum Tavern:** GTM (GTM-PQFQ74JG, through Stape) is pasted straight into `src/app/layout.tsx`: the head code at the top of `<head>`, the noscript after `<body>`. Leave `tracking.gtmId` empty, or the container loads twice. To change containers, replace both snippets there. A one-line `gtag('set', {server_container_url})` runs just before the head code: the GA4 property's Google tag (G-7B5X3H5VH5) ignores the server URL set in GTM, so without it GA4 skips Stape and goes straight to Google. Check that hits reach `sst.rhumtavern.co.uk` (and `FPID` appears) before removing it.
+**Rhum Tavern:** GTM (GTM-PQFQ74JG, through Stape) is ClickBright's pasted code in `src/app/tracking-code.ts`, kept exactly as supplied and never edited by hand. `src/app/layout.tsx` renders the head code at the top of `<head>` and the noscript after `<body>`. Leave `tracking.gtmId` empty, or the container loads twice. To change containers, replace both snippets in that file. A one-line `gtag('set', {server_container_url})` runs just before the head code: the GA4 property's Google tag (G-7B5X3H5VH5) ignores the server URL set in GTM, so without it GA4 skips Stape and goes straight to Google. Check that hits reach `sst.rhumtavern.co.uk` (and `FPID` appears) before removing it.
 
 Set `tracking.gtmId`. For a first-party or server-side container that serves `gtm.js`, set `tracking.gtmOrigin` (e.g. `https://sst.example.co.uk`). `tracking.consentDefault` sends a Consent Mode v2 default before GTM loads; leave it out if a CMP inside GTM handles consent.
 

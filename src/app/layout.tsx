@@ -5,6 +5,7 @@ import { getClientConfig } from "@/clients";
 import { fontClasses } from "@/lib/fonts";
 import { keys, PROGRESS_TTL_MS } from "@/lib/storage";
 import { GtmNoScript, TrackingScripts } from "@/components/TrackingScripts";
+import { TRACKING_BODY_NOSCRIPT, TRACKING_HEAD } from "./tracking-code";
 import "./globals.css";
 
 /**
@@ -67,8 +68,6 @@ const trackingEnabled = process.env.NODE_ENV === "production" && process.env.DIS
  */
 const SST_SERVER_URL = `(function(){window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('set',{server_container_url:'https://sst.rhumtavern.co.uk'})})();`;
 
-/** Google Tag Manager head code, exactly as Stape issued it (GTM-PQFQ74JG). */
-const GTM_HEAD = String.raw`!function(){"use strict";function l(e){for(var t=e,r=0,n=document.cookie.split(";");r<n.length;r++){var o=n[r].split("=");if(o[0].trim()===t)return o[1]}}function s(e){return localStorage.getItem(e)}function u(e){return window[e]}function A(e,t){e=document.querySelector(e);return t?null==e?void 0:e.getAttribute(t):null==e?void 0:e.textContent}var e=window,t=document,r="script",n="dataLayer",o="https://sst.rhumtavern.co.uk",a="https://load.sst.rhumtavern.co.uk",i="efbmlsdbj",c="59j0lm=AwZZNDggTzY7JDVEWCclQBxfVl1dSwYIVxAMBgEZAxAPEApdDwJMEwE%3D",g="stapeUserId",v="",E="",d=!1;try{var d=!!g&&(m=navigator.userAgent,!!(m=new RegExp("Version/([0-9._]+)(.Mobile)?.*Safari.").exec(m)))&&16.4<=parseFloat(m[1]),f="stapeUserId"===g,I=d&&!f?function(e,t,r){void 0===t&&(t="");var n={cookie:l,localStorage:s,jsVariable:u,cssSelector:A},t=Array.isArray(t)?t:[t];if(e&&n[e])for(var o=n[e],a=0,i=t;a<i.length;a++){var c=i[a],c=r?o(c,r):o(c);if(c)return c}else console.warn("invalid uid source",e)}(g,v,E):void 0;d=d&&(!!I||f)}catch(e){console.error(e)}var m=e,g=(m[n]=m[n]||[],m[n].push({"gtm.start":(new Date).getTime(),event:"gtm.js"}),t.getElementsByTagName(r)[0]),v=I?"&bi="+encodeURIComponent(I):"",E=t.createElement(r),f=(d&&(i=8<i.length?i.replace(/([a-z]{8}$)/,"kp$1"):"kp"+i),!d&&a?a:o);E.async=!0,E.src=f+"/"+i+".js?"+c+v,null!=(e=g.parentNode)&&e.insertBefore(E,g)}();`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   const c = getClientConfig();
@@ -117,21 +116,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         {trackingEnabled ? <script dangerouslySetInnerHTML={{ __html: SST_SERVER_URL }} /> : null}
         {/* Google Tag Manager */}
-        {trackingEnabled ? <script dangerouslySetInnerHTML={{ __html: GTM_HEAD }} /> : null}
+        {trackingEnabled ? <script dangerouslySetInnerHTML={{ __html: TRACKING_HEAD }} /> : null}
         {/* End Google Tag Manager */}
       </head>
       <body className="min-h-dvh bg-canvas font-sans text-ink">
         {/* Google Tag Manager (noscript) */}
-        {trackingEnabled ? (
-          <noscript>
-            <iframe
-              src="https://load.sst.rhumtavern.co.uk/ns.html?id=GTM-PQFQ74JG"
-              height="0"
-              width="0"
-              style={{ display: "none", visibility: "hidden" }}
-            />
-          </noscript>
-        ) : null}
+        {trackingEnabled ? <noscript dangerouslySetInnerHTML={{ __html: TRACKING_BODY_NOSCRIPT }} /> : null}
         {/* End Google Tag Manager (noscript) */}
         <Script id="resume-funnel" strategy="beforeInteractive">
           {resumeScript(c.id)}

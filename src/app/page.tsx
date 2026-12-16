@@ -1,10 +1,16 @@
 import { getClientConfig } from "@/clients";
+import { EnquiryPage } from "@/components/enquiry/EnquiryPage";
+import { QuizLanding } from "@/components/landing/QuizLanding";
 import { Funnel } from "@/components/funnel/Funnel";
 import { StickyCta } from "@/components/StickyCta";
 import { VenueInfo } from "@/components/VenueInfo";
 
 export default function Home() {
   const config = getClientConfig();
+  // Single-page enquiry form for call-led clients (see `funnel.mode`).
+  if (config.funnel.mode === "form") return <EnquiryPage config={config} />;
+  // Questions in a card over a hero photo, with the page's sections below.
+  if (config.funnel.mode === "card") return <QuizLanding config={config} />;
   return (
     <>
       <a

@@ -13,10 +13,28 @@ export type FunnelStepId = "event" | "guests" | "date" | "budget" | "callback" |
 /**
  * Serif display faces, plus Bricolage (a heavy, slightly condensed grotesque for
  * nightlife venues) and Alegreya (a sturdy old-style serif with a calligraphic
- * hand, for old-world venues).
+ * hand, for old-world venues). EB Garamond is a book Garamond with sturdier
+ * strokes than Cormorant, for venues whose print uses Garamond.
  */
-export type DisplayFont = "newsreader" | "cormorant" | "playfair" | "fraunces" | "bricolage" | "alegreya";
-export type BodyFont = "hanken" | "manrope" | "inter" | "dm-sans" | "bricolage" | "alegreya-sans";
+export type DisplayFont =
+  | "newsreader"
+  | "cormorant"
+  | "playfair"
+  | "fraunces"
+  | "bricolage"
+  | "alegreya"
+  | "eb-garamond"
+  | "onest"
+  | "inter";
+export type BodyFont =
+  | "hanken"
+  | "manrope"
+  | "inter"
+  | "dm-sans"
+  | "bricolage"
+  | "alegreya-sans"
+  | "instrument-sans"
+  | "onest";
 
 export interface ImageAsset {
   /** Absolute URL, or a path under /public (e.g. "/clients/acme/hero.jpg"). */
@@ -40,6 +58,8 @@ export interface EventTypeOption {
   label: string;
   /** Short line shown under the label. */
   description?: string;
+  /** Emoji shown on the answer tile in the card layout (`funnel.mode: "card"`). */
+  emoji?: string;
   /** Photo card. Leave out for a compact text option (e.g. "Something else"). */
   image?: ImageAsset;
   /** Optional per-event thresholds that override the venue defaults. */
@@ -53,6 +73,8 @@ export interface RangeOption {
   id: string;
   label: string;
   description?: string;
+  /** Emoji shown on the answer tile in the card layout. */
+  emoji?: string;
   min: number;
   max: number | null;
 }
@@ -61,6 +83,8 @@ export interface TimeframeOption {
   id: string;
   label: string;
   description?: string;
+  /** Emoji shown on the answer tile in the card layout. */
+  emoji?: string;
   /**
    * What the CRM stores, when the label is relative to today: "December 2026"
    * for "This December". A contact record is read months later, so it needs
@@ -74,6 +98,8 @@ export interface TimeframeOption {
 export interface CallbackSlot {
   id: string;
   label: string;
+  /** Emoji shown on the answer tile in the card layout. */
+  emoji?: string;
   /** e.g. "9am – 12pm" */
   description: string;
   /** Hour the slot ends (venue time, 0 – 23). Once it has passed, the slot isn't offered for today. */
@@ -107,6 +133,13 @@ export interface QualificationRules {
   /** Exact dates closer than this many days are treated as short notice. */
   minLeadDays: number;
   shortNotice: LeadOutcome;
+  /**
+   * Days the offer runs (0 = Sunday … 6 = Saturday), e.g. free hire Monday to
+   * Friday. An exact date on another day scores `offDay` and the date step
+   * shows `funnel.offDayNote`. Leave out when every day is bookable.
+   */
+  offerWeekdays?: number[];
+  offDay?: LeadOutcome;
 }
 
 export type InfoIcon =
@@ -151,8 +184,10 @@ export interface SpaceOption {
   features?: string[];
   /** Heading over the prices. Defaults to "Minimum spend". */
   pricesLabel?: string;
-  /** e.g. { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" } */
-  prices: { when: string; price: string; per?: string }[];
+  /** e.g. { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" }. Leave out when prices aren't public. */
+  prices?: { when: string; price: string; per?: string }[];
+  /** One line shown instead of (or under) the prices, e.g. "Lowest Monday to Wednesday". */
+  priceNote?: string;
 }
 
 /** One package card, e.g. "Premium, £60 a head" with what's in it. */
@@ -169,7 +204,8 @@ export interface PackageOption {
 export interface PriceRow {
   name: string;
   detail?: string;
-  price: string;
+  /** Leave out to list the extra without a price ("ask us"). */
+  price?: string;
 }
 
 /**
@@ -184,8 +220,16 @@ export interface LandingContent {
     title: string;
     body: string;
     image: ImageAsset;
-    features: { icon: InfoIcon; title: string; text: string }[];
+    /** `image` puts a round photo on the item in the card layout. */
+    features: { icon: InfoIcon; title: string; text: string; image?: ImageAsset }[];
   };
+  /** Extras that can be added, as emoji tiles (card layout). No prices. */
+  addOns?: { title: string; intro?: string; items: { emoji: string; name: string; text?: string }[] };
+  /**
+   * A real, current public rating, e.g. { score: "4.8", count: "300+", source: "Google" }.
+   * Shown in the hero only when set: never invent one.
+   */
+  rating?: { score: string; count: string; source: string };
   /** Rooms / hire options with prices, as framed cards. */
   spaces?: { title: string; intro?: string; note?: string; items: SpaceOption[] };
   /** Food and drink packages, grouped into tabs. */
@@ -199,9 +243,13 @@ export interface LandingContent {
   };
   /** Entertainment and add-ons as price lists. */
   extras?: { title: string; intro?: string; note?: string; groups: { title: string; rows: PriceRow[] }[] };
+  /** Who the space suits, e.g. birthdays, work nights out. Used by the single-page form layout. */
+  occasions?: { title: string; items: { name: string; text: string }[] };
   /** Big numbers that prove popularity, e.g. { value: "4.8", label: "Google rating" }. */
   stats?: { value: string; label: string }[];
   howItWorks?: { title: string; steps: { title: string; text: string }[] };
+  /** Short quotes from past hosts. `note` is one line of wider proof, e.g. brands that have hosted. */
+  reviews?: { title: string; items: { quote: string; source: string }[]; note?: string };
   gallery?: { title: string; images: ImageAsset[] };
   faqs?: { title: string; items: { question: string; answer: string }[] };
   visit?: { title: string; text: string; mapUrl?: string };
@@ -236,6 +284,12 @@ export interface ClientConfig {
     phone: string;
     /** E.164 for tel: links, e.g. "+441792981444". */
     phoneHref: string;
+    /**
+     * Hide the call buttons and the number everywhere before an enquiry is
+     * sent, so visitors enquire through the funnel. The number stays on the
+     * thank-you page, in the "couldn't send" error and on the privacy page.
+     */
+    hidePhone?: boolean;
     email: string;
     address?: string;
     instagramUrl?: string;
@@ -249,6 +303,11 @@ export interface ClientConfig {
     logoDark: ImageAsset & { width: number; height: number };
     favicon?: string;
     heroImage: ImageAsset;
+    /**
+     * Wide photo shown above the headline on phones, cropped to a 2:1 strip
+     * (use `position` to choose the band). Leave out for a text-only hero.
+     */
+    mobileHeroImage?: ImageAsset;
     /** Small pill above the headline, e.g. "Now taking 2026 & 2027 enquiries". */
     eyebrow?: string;
     /** Headline. Wrap words in *asterisks* to render them in the accent italic. */
@@ -272,6 +331,21 @@ export interface ClientConfig {
     mark?: InfoIcon;
     /** Small reassurance line under the funnel. */
     reassurance: string;
+    /**
+     * What the funnel gets the visitor, shown above the first question and on
+     * the buttons that lead back to it, e.g. "Get your private events brochure".
+     */
+    ctaTitle?: string;
+    /** One or two sentences under `ctaTitle` on the first question (desktop only). */
+    ctaText?: string;
+    /**
+     * One short line under the headline in the phone photo band, in place of
+     * the subheadline, `ctaTitle` and `ctaText`, so question 1 starts high up
+     * the screen, e.g. "Get our private events brochure in under a minute."
+     */
+    heroOffer?: string;
+    /** Short label for buttons that lead back to the funnel. Defaults to "Check availability". */
+    ctaButton?: string;
   };
 
   theme: {
@@ -309,6 +383,8 @@ export interface ClientConfig {
       action?: string;
       /** Text on `action`. Defaults to `brandContrast`. */
       actionContrast?: string;
+      /** Input borders (needs 3:1 against the page). Defaults to text at 50% on the background. */
+      input?: string;
       /**
        * Light "printed menu" palette for sections marked `tone: "paper"` on a
        * dark page. Leave out to keep every section on the page background.
@@ -323,24 +399,46 @@ export interface ClientConfig {
   };
 
   funnel: {
+    /**
+     * "quiz" (default): one question per screen. "card": the questions one
+     * at a time inside a card over a full-width hero photo, with the page's
+     * sections below (the free-quote.uk layout). "form": a single-page
+     * enquiry form that asks only name, phone and email, for call-led clients
+     * whose sales rep qualifies on the phone. The quiz options below are then
+     * unused (kept so the page can switch back).
+     */
+    mode?: "quiz" | "form" | "card";
     eventTypes: EventTypeOption[];
     /**
      * "cards": big photo cards, two per row (needs photos at least ~800px wide).
      * "rows": one option per row with a small thumbnail, for small photos.
+     * "tiles": three small photo tiles per row with the label underneath, so
+     * every occasion fits on a phone screen (every option needs a photo).
      * Defaults to "cards".
      */
-    eventLayout?: "cards" | "rows";
+    eventLayout?: "cards" | "rows" | "tiles";
     guestRanges: RangeOption[];
     timeframes: TimeframeOption[];
     /** Show an "I have a date" option that reveals a date picker. */
     allowExactDate: boolean;
+    /**
+     * Budget bands. Leave the list empty to skip the budget question: the step
+     * drops out and the CRM gets an empty budget (for call-led funnels where
+     * the team talks money on the phone).
+     */
     budgetRanges: RangeOption[];
     callback: {
       /** Days the team makes calls. 0 = Sunday … 6 = Saturday. */
       weekdays: number[];
       /** How many upcoming call days to offer. */
       daysToShow: number;
+      /** Leave empty with `optional` to ask for no call time at all. */
       slots: CallbackSlot[];
+      /**
+       * Drop the callback step: the contact step offers the time slots as an
+       * optional preference instead, and the day is sent as "any".
+       */
+      optional?: boolean;
     };
     qualification: QualificationRules;
     /**
@@ -351,6 +449,23 @@ export interface ClientConfig {
     outcomes: Record<LeadOutcome, OutcomeCopy>;
     /** Optional overrides for each question's title and subtitle. */
     stepCopy?: Partial<Record<FunnelStepId, { title: string; subtitle: string }>>;
+    /** Label of the final submit button. Defaults to "Check availability". */
+    submitLabel?: string;
+    /**
+     * Shown under the date picker when the picked date falls outside
+     * `qualification.offerWeekdays`. A note, not an error: they can still go on.
+     */
+    offDayNote?: string;
+    /** A line on the thank-you page under the outcome copy, e.g. where the brochure went. */
+    thankYouNote?: string;
+    /** Hint under the phone field. Defaults to a line about the call. */
+    phoneHint?: string;
+    /**
+     * The call card on the thank-you page, in place of the default. Use it when
+     * someone other than the venue makes the call (e.g. an agency's sales rep),
+     * so the page doesn't name the venue's number as the caller.
+     */
+    thankYouCall?: { title: string; text: string };
   };
 
   tracking: {

@@ -23,6 +23,7 @@ export const maxDuration = 30;
 const MAX_BODY_BYTES = 16 * 1024;
 /** Humans can't answer six questions faster than this. */
 const MIN_COMPLETION_MS = 4_000;
+const MIN_FORM_MS = 1_500;
 const RATE_LIMIT = { perIp: 5, windowMs: 10 * 60_000 };
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -116,7 +117,9 @@ export async function POST(req: NextRequest) {
   const eventId = eventIdFor(lead.submissionId);
 
   // Bots: fill the hidden field or answer impossibly fast. Pretend it worked.
-  if (lead.website || lead.elapsedMs < MIN_COMPLETION_MS) {
+  // The three-field form can be autofilled in a couple of seconds, so it gets a shorter floor.
+  const minMs = config.funnel.mode === "form" ? MIN_FORM_MS : MIN_COMPLETION_MS;
+  if (lead.website || lead.elapsedMs < minMs) {
     log("lead_bot_suspected", { clientId: config.id, honeypot: Boolean(lead.website) });
     return reply({ ok: true, outcome: "needs_review", eventId, conversion: false });
   }
@@ -126,7 +129,7 @@ export async function POST(req: NextRequest) {
   if (existing?.state === "done") return reply(existing.response);
   if (existing?.state === "pending") {
     return reply(
-      { ok: false, error: "in_progress", message: "We're still sending your enquiry. One moment…" },
+      { ok: false, error: "in_progress", message: "We’re still sending your enquiry. One moment…" },
       409,
     );
   }
@@ -154,7 +157,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         error: "upstream",
-        message: `Sorry, we couldn't send your enquiry just now. Please call us on ${config.contact.phone}.`,
+        message: `Sorry, we couldn’t send your enquiry just now. Please call us on ${config.contact.phone}.`,
       },
       503,
     );
@@ -185,7 +188,7 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         error: "upstream",
-        message: `Sorry, we couldn't send your enquiry just now. Please try again, or call us on ${config.contact.phone}.`,
+        message: `Sorry, we couldn’t send your enquiry just now. Please try again, or call us on ${config.contact.phone}.`,
       },
       502,
     );

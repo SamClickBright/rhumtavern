@@ -45,19 +45,20 @@ function validateConfig(c: ClientConfig) {
   const problems: string[] = [];
   const f = c.funnel;
 
-  const unique = (name: string, ids: string[]) => {
+  const unique = (name: string, ids: string[], allowEmpty = false) => {
     const dupes = ids.filter((id, i) => ids.indexOf(id) !== i);
     if (dupes.length) problems.push(`${name}: duplicate ids ${dupes.join(", ")}`);
     if (ids.some((id) => !/^[a-z0-9][a-z0-9-]*$/.test(id)))
       problems.push(`${name}: ids must be lowercase letters, numbers and dashes`);
-    if (ids.length === 0) problems.push(`${name}: needs at least one option`);
+    if (ids.length === 0 && !allowEmpty) problems.push(`${name}: needs at least one option`);
   };
 
   unique("eventTypes", f.eventTypes.map((o) => o.id));
   unique("guestRanges", f.guestRanges.map((o) => o.id));
-  unique("budgetRanges", f.budgetRanges.map((o) => o.id));
+  // Empty skips the budget question; empty slots need `optional` (no time is asked).
+  unique("budgetRanges", f.budgetRanges.map((o) => o.id), true);
   unique("timeframes", f.timeframes.map((o) => o.id));
-  unique("callback.slots", f.callback.slots.map((o) => o.id));
+  unique("callback.slots", f.callback.slots.map((o) => o.id), Boolean(f.callback.optional));
 
   if (f.timeframes.some((t) => t.id === "exact"))
     problems.push('timeframes: "exact" is reserved for the date picker');

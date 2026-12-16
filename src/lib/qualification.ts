@@ -1,5 +1,5 @@
 import type { ClientConfig, LeadOutcome, RangeOption } from "@/config/types";
-import { daysBetween } from "./dates";
+import { daysBetween, weekdayOf } from "./dates";
 
 export type QualificationReason =
   | "guests_below_minimum"
@@ -8,6 +8,7 @@ export type QualificationReason =
   | "budget_below_minimum"
   | "budget_borderline"
   | "short_notice"
+  | "outside_offer_days"
   | "timeframe_rule";
 
 export interface QualificationInput {
@@ -91,6 +92,8 @@ export function qualify(
 
   if (input.timeframe === "exact" && input.eventDate) {
     if (daysBetween(today, input.eventDate) < q.minLeadDays) flag(q.shortNotice, "short_notice");
+    if (q.offerWeekdays && !q.offerWeekdays.includes(weekdayOf(input.eventDate)))
+      flag(q.offDay ?? "needs_review", "outside_offer_days");
   } else if (timeframe?.outcome && timeframe.outcome !== "qualified") {
     flag(timeframe.outcome, "timeframe_rule");
   }

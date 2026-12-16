@@ -8,6 +8,12 @@ A reusable, multi-step enquiry funnel for venues. One question per screen, photo
 Event type → Guests → Date / timeframe → Budget → Callback day & time → Name, email, phone → Thank-you
 ```
 
+**Rhum Tavern, card page (Dec 2026).** Rhum now uses `funnel.mode: "card"` (`src/components/landing/`, ported from Boteco Do Brasil with The Nook's changes): the questions sit in a card over the hero photo, one tap each with an emoji tile: occasion → guests → month → budget → best time to call → name, phone, email. There's no calendar and no callback day, so GHL gets `event_date` blank, `callback_day: "Any day"` and `callback_date` blank. Every answer id and label is unchanged, so the dropdown values below still match. A budget under £1,500 still ends at the exit screen (book a table / what's on) and sends nothing. The page shows no prices, packages or extras costs, and no call buttons (`contact.hidePhone`). The card uses the theme's own colours, so Rhum stays dark and gold. Rhum's pasted tracking code, the Stape line in `layout.tsx` and the site's own Meta events are unchanged. The version before this is tagged `backup/pre-card-redesign`: `git checkout backup/pre-card-redesign -- .` restores it.
+
+```
+Card: Occasion → Guests → Month → Budget (under £1,500 → exit) → Best time to call → Name, phone, email → Thank-you
+```
+
 ---
 
 ## Quick start

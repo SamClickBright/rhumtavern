@@ -23,6 +23,11 @@ import type { ClientConfig, ImageAsset } from "@/config/types";
  * - Photos are hotlinked from rhumtavern.com; the Instagram ones come from the
  *   site's feed cache and can disappear. Move them to the GHL media library.
  * - Timeframe labels name months: roll them forward each month.
+ *
+ * PAGE (16 Dec 2026): `funnel.mode: "card"`, the quote-style card over a hero
+ * photo (as Boteco), with Rhum's own dark colours. No prices anywhere on the
+ * page: the events manager gives figures on the call. Answer ids and labels
+ * are unchanged, so the GHL dropdown values in the README still match.
  */
 
 const WP = "https://rhumtavern.com/wp-content/uploads";
@@ -106,6 +111,8 @@ const config: ClientConfig = {
   contact: {
     phone: "0330 221 1444",
     phoneHref: "+443302211444",
+    // No call buttons before the enquiry: visitors enquire through the card.
+    hidePhone: true,
     email: "info@rhumtavern.com",
     address: "48 Margaret Street, London W1W 8SE",
     instagramUrl: "https://www.instagram.com/rhumtavern/",
@@ -131,17 +138,20 @@ const config: ClientConfig = {
     favicon: `${WP}/2024/09/cropped-rlogo.png`,
     heroImage: PHOTO.chandelier,
     eyebrow: "Now booking January and the rest of 2027",
-    headline: "Hire a hidden pirate ship, just off Oxford Circus",
+    // *Words* are underlined in the card layout.
+    headline: "Hire a Hidden *Pirate Ship* Just Off Oxford Circus",
     subheadline:
-      "Private hire for work parties, wedding receptions and birthdays: a private room for 50, the back ship for 80, or the whole venue for 150.",
+      "Private hire for work parties, wedding receptions and birthdays, from 20 to 150 guests, two minutes from Oxford Circus.",
     trustPoints: ["Up to 150 guests", "2 minutes from Oxford Circus", "400+ rums and an open grill"],
     keyFacts: [
-      { label: "Private hire from", value: "£1,500", highlight: true },
-      { label: "Guests", value: "Up to 150" },
+      { label: "Guests", value: "Up to 150", highlight: true },
       { label: "Oxford Circus", value: "2 min walk" },
     ],
     mark: "anchor",
-    reassurance: "Six quick questions, about a minute. No obligation to book.",
+    reassurance: "Takes under a minute",
+    ctaTitle: "Get Your Private Hire Quote",
+    ctaButton: "Get my quote",
+    ctaText: "Planning a party? Get your quote in under a minute.",
   },
 
   theme: {
@@ -176,84 +186,93 @@ const config: ClientConfig = {
         accent: "#8A5A22",
       },
     },
-    fonts: { display: "alegreya", body: "alegreya-sans" },
+    fonts: { display: "alegreya", body: "inter" },
     mode: "dark",
     frame: "rounded",
   },
 
   funnel: {
+    // Questions in a card over the hero photo, one tap each (see README).
+    mode: "card",
     eventLayout: "cards",
     eventTypes: [
       {
         id: "corporate",
         label: "Work party or corporate event",
+        emoji: "💼",
         description: "Team nights, client events, late Christmas parties",
         image: PHOTO.longBar,
       },
       {
         id: "wedding",
         label: "Wedding reception",
+        emoji: "💍",
         description: "Receptions, engagements and anniversaries",
         image: PHOTO.chandelierWide,
       },
       {
         id: "birthday",
         label: "Birthday or celebration",
+        emoji: "🎉",
         description: "Milestones, surprises and leaving dos",
         image: PHOTO.barrels,
       },
       {
         id: "launch",
         label: "Launch or brand event",
+        emoji: "🚀",
         description: "Product launches, press and creator nights",
         image: PHOTO.kraken,
       },
       {
         id: "other",
         label: "Something else",
+        emoji: "✨",
         description: "Daytime events, kids' parties, filming and more",
       },
     ],
 
     // Descriptions point to the space that fits, so guests can self-select.
     guestRanges: [
-      { id: "under-20", label: "Under 20", description: "A small group", min: 0, max: 19 },
-      { id: "20-50", label: "20 – 50", description: "Fits the Captain's Quarters", min: 20, max: 50 },
-      { id: "51-80", label: "51 – 80", description: "Fits the Back Ship", min: 51, max: 80 },
-      { id: "81-150", label: "81 – 150", description: "Exclusive use of the whole venue", min: 81, max: 150 },
-      { id: "150-plus", label: "More than 150", description: "Let's talk it through", min: 151, max: null },
+      { id: "under-20", label: "Under 20", emoji: "👥", description: "A small group", min: 0, max: 19 },
+      { id: "20-50", label: "20 – 50", emoji: "🍻", description: "Fits the Captain's Quarters", min: 20, max: 50 },
+      { id: "51-80", label: "51 – 80", emoji: "🎊", description: "Fits the Back Ship", min: 51, max: 80 },
+      { id: "81-150", label: "81 – 150", emoji: "🏴‍☠️", description: "Exclusive use of the whole venue", min: 81, max: 150 },
+      { id: "150-plus", label: "More than 150", emoji: "🚢", description: "Let's talk it through", min: 151, max: null },
     ],
 
     // Campaign focus is January and 2027 (onboarding call, 1 Dec 2026).
     // Month names go stale: roll these forward each month and keep ids stable.
     timeframes: [
-      { id: "dec-2026", label: "This December", crmLabel: "December 2026", description: "Only a few dates left" },
-      { id: "jan-2027", label: "January 2027" },
-      { id: "feb-mar-2027", label: "February or March", crmLabel: "February - March 2027" },
-      { id: "apr-jun-2027", label: "April to June", crmLabel: "April - June 2027" },
-      { id: "later-2027", label: "Later in 2027", crmLabel: "July - December 2027" },
-      { id: "unsure", label: "Not sure yet", description: "Happy to be guided" },
+      { id: "dec-2026", label: "This December", emoji: "🎄", crmLabel: "December 2026", description: "Only a few dates left" },
+      { id: "jan-2027", label: "January 2027", emoji: "🥂" },
+      { id: "feb-mar-2027", label: "February or March", emoji: "📅", crmLabel: "February - March 2027" },
+      { id: "apr-jun-2027", label: "April to June", emoji: "🌸", crmLabel: "April - June 2027" },
+      { id: "later-2027", label: "Later in 2027", emoji: "🗓️", crmLabel: "July - December 2027" },
+      { id: "unsure", label: "Not sure yet", emoji: "🤔", description: "Happy to be guided" },
     ],
     allowExactDate: true,
 
-    // Minimum spend on food and drink. Under £1,500 is below every published
-    // evening minimum, so it ends the funnel (see `exit`).
+    // Spend on food and drink. Under £1,500 is below every evening minimum, so
+    // it ends the funnel (see `exit`). Labels are GHL dropdown values: keep them.
     budgetRanges: [
-      { id: "under-1500", label: "Under £1,500", description: "Below our private-hire minimum", min: 0, max: 1499 },
-      { id: "1500-3000", label: "£1,500 – £3,000", description: "Captain's Quarters, or the Back Ship midweek", min: 1500, max: 2999 },
-      { id: "3000-6000", label: "£3,000 – £6,000", description: "Back Ship any night, or the whole venue Sun – Wed", min: 3000, max: 5999 },
-      { id: "6000-10000", label: "£6,000 – £10,000", description: "The whole venue, any night", min: 6000, max: 9999 },
-      { id: "10000-plus", label: "£10,000+", description: "Whole venue with premium packages and entertainment", min: 10000, max: null },
+      { id: "under-1500", label: "Under £1,500", emoji: "🍹", min: 0, max: 1499 },
+      { id: "1500-3000", label: "£1,500 – £3,000", emoji: "🍾", min: 1500, max: 2999 },
+      { id: "3000-6000", label: "£3,000 – £6,000", emoji: "🥂", min: 3000, max: 5999 },
+      { id: "6000-10000", label: "£6,000 – £10,000", emoji: "🍸", min: 6000, max: 9999 },
+      { id: "10000-plus", label: "£10,000+", emoji: "👑", min: 10000, max: null },
     ],
 
     callback: {
+      // The card asks only the time ("Any time" is added); GHL gets callback_day "Any day".
+      optional: true,
       weekdays: [1, 2, 3, 4, 5, 6],
       daysToShow: 6,
       // `until` hides a slot for "today" once it has ended.
       slots: [
-        { id: "morning", label: "Morning", description: "10am – 12pm", until: 12 },
-        { id: "afternoon", label: "Afternoon", description: "12pm – 5pm", until: 17 },
-        { id: "evening", label: "Evening", description: "5pm – 8pm", until: 20 },
+        { id: "morning", label: "Morning", emoji: "☕", description: "10am – 12pm", until: 12 },
+        { id: "afternoon", label: "Afternoon", emoji: "☀️", description: "12pm – 5pm", until: 17 },
+        { id: "evening", label: "Evening", emoji: "🌙", description: "5pm – 8pm", until: 20 },
       ],
     },
 
@@ -272,7 +291,7 @@ const config: ClientConfig = {
 
     exit: {
       headline: "Private hire starts from £1,500",
-      body: "That's our lowest minimum spend on food and drink, for the Captain's Quarters from Sunday to Wednesday. For a smaller budget, book a table for your group, or join one of our cocktail masterclasses or rum tastings instead.",
+      body: "That's the lowest spend on food and drink for a private space. For a smaller budget, book a table for your group, or join one of our cocktail masterclasses or rum tastings.",
       actions: [
         { label: "Book a table", href: SEVENROOMS },
         { label: "See what's on", href: WHATS_ON },
@@ -282,11 +301,11 @@ const config: ClientConfig = {
     outcomes: {
       qualified: {
         headline: "Thanks {firstName}, your enquiry is in.",
-        body: "Our events team will check your date and call you at the time you picked to start planning.",
+        body: "Our events manager will check your date and call you with your quote, and talk through the spaces, menus and drinks.",
       },
       needs_review: {
         headline: "Thanks {firstName}, your enquiry is in.",
-        body: "Our events team will look over your details and call you at the time you picked to talk through what's possible.",
+        body: "Our events manager will look over your details and call you to talk through what's possible.",
       },
       not_suitable: {
         headline: "Thanks {firstName}.",
@@ -295,34 +314,23 @@ const config: ClientConfig = {
     },
 
     stepCopy: {
-      event: {
-        title: "What are you planning?",
-        // Shown before the first tap, where it encourages people to start.
-        subtitle: "Six quick questions, about a minute. No obligation to book.",
-      },
-      guests: {
-        title: "How many guests?",
-        subtitle: "A rough number is fine. Our spaces hold 50, 80 or 150.",
-      },
-      date: {
-        title: "When is it?",
-        subtitle: "Choose your date if you have one, or pick a month.",
-      },
+      event: { title: "What are you planning?", subtitle: "Tap one to start." },
+      guests: { title: "How many guests?", subtitle: "A rough number is fine." },
+      date: { title: "When is it?", subtitle: "A rough month is fine." },
       budget: {
-        title: "What's your budget for food and drink?",
-        // The per-head figures come from the space prices below (£30 / £40 / £55 a head).
-        subtitle:
-          "Minimum spends work out at £30 – £55 a head. There's no hire fee, just what your group eats and drinks on the night, VAT and service included.",
+        title: "What's your rough budget?",
+        subtitle: "For food and drink on the night. There's no fee to hire the space.",
       },
       callback: {
-        title: "When's best for a quick call?",
-        subtitle: "Our events manager will call to check your date and talk through menus, drinks and entertainment.",
+        title: "When's best to call you?",
+        subtitle: "Our events manager will call to check your date.",
       },
       contact: {
         title: "Who should we call?",
-        subtitle: "Last step. We'll check availability and call you at the time you picked.",
+        subtitle: "Last step. We'll check your date and call you with your quote.",
       },
     },
+    submitLabel: "Get my quote",
   },
 
   tracking: {
@@ -334,6 +342,30 @@ const config: ClientConfig = {
   },
 
   landing: {
+    badges: [
+      { icon: "users", label: "Up to 150 guests" },
+      { icon: "pin", label: "2 minutes from Oxford Circus" },
+      { icon: "glass", label: "400+ rums and an open grill" },
+    ],
+
+    howItWorks: {
+      title: "From enquiry to your night",
+      steps: [
+        {
+          title: "Answer a few quick questions",
+          text: "Under a minute: the occasion, your numbers, when, and the best time to call.",
+        },
+        {
+          title: "We call you with a quote",
+          text: "Our events manager checks your date and talks you through the spaces, menus and drinks.",
+        },
+        {
+          title: "Book your night",
+          text: "Come for a viewing first if you like. We then sort menus, pre-orders and the details.",
+        },
+      ],
+    },
+
     about: {
       title: "A 1650s pirate ship, hidden in the West End",
       body: "Rhum Tavern is built as the hull of The Inferno, a ship from the golden age of piracy: candlelit timber, curtained booths, a wall of rum barrels and an open grill. Hire a private room behind a hidden bookcase, or take over the whole ship.",
@@ -343,289 +375,88 @@ const config: ClientConfig = {
           icon: "glass",
           title: "Your own bar and cloakroom",
           text: "The private back space has its own bar, sound system and cloakroom.",
+          image: PHOTO.longBar,
         },
         {
           icon: "music",
           title: "DJ decks, screen and mic",
           text: "Bring your own DJ or book ours. Use the screen and microphone for speeches, presentations or karaoke.",
+          image: PHOTO.firePerformer,
         },
         {
           icon: "sparkle",
           title: "Cocktails named for your night",
           text: "We'll rename the menu for your event, like his-and-hers cocktails for a wedding.",
+          image: PHOTO.flames,
         },
         {
           icon: "users",
-          title: "One events manager, start to finish",
+          title: "One events manager",
           text: "From your first call to pre-orders, menus and the little requests that make the night.",
+          image: PHOTO.chandelierWide,
         },
       ],
     },
 
+    // Shown with capacity and photo only: no prices on the page.
     spaces: {
       title: "Choose your space",
-      intro: "Three private spaces for the evening, plus the whole venue by day. Prices are minimum spends: no hire fee, just what your group eats and drinks.",
+      intro: "Three private spaces by night, and the whole ship by day.",
       items: [
         {
           name: "Captain's Quarters",
           capacity: "Up to 50 guests",
           description: "An intimate private room for birthdays, dinners and smaller team nights.",
           image: PHOTO.windowBooths,
-          prices: [
-            { when: "Sun – Wed", price: "£1,500", per: "or £30 a head" },
-            { when: "Thu – Sat", price: "£2,000", per: "or £40 a head" },
-          ],
         },
         {
           name: "Back Ship",
           capacity: "Up to 80 guests",
           description: "The back of the ship for bigger parties, with room to dance and space for a DJ.",
           image: PHOTO.windowRoom,
-          prices: [
-            { when: "Sun – Wed", price: "£2,000", per: "or £30 a head" },
-            { when: "Thu – Sat", price: "£3,000", per: "or £40 a head" },
-          ],
         },
         {
           name: "Full Venue",
           capacity: "Up to 150 guests",
           description: "Exclusive use of the whole ship, from the main deck to the Captain's Quarters.",
           image: PHOTO.mainDeck,
-          prices: [
-            { when: "Sun – Wed", price: "£4,000", per: "or £30 a head" },
-            { when: "Thursday", price: "£6,000", per: "or £40 a head" },
-            { when: "Fri – Sat", price: "£8,000", per: "or £55 a head" },
-          ],
         },
         {
           name: "Daytime Hire",
           capacity: "Up to 150 guests",
           description: "The whole venue by day for brunches, meetings, lunches, filming and kids' parties.",
           image: PHOTO.daylight,
-          pricesLabel: "Hire",
-          prices: [{ when: "Mon – Sat", price: "£250", per: "an hour, 3 hours minimum" }],
-        },
-      ],
-      note: "Minimum spends include VAT (20%) and service (12.5%) and can go on food and drink during your event. If the bill comes in under the minimum, the difference is charged as a hire fee. Entertainment is charged on top.",
-    },
-
-    packages: {
-      tone: "paper",
-      title: "Food and drink packages",
-      intro: "Pre-order a package for your group, or build your own with our events manager. Prices are per guest.",
-      groups: [
-        {
-          id: "party",
-          label: "Party packages",
-          intro: "Grill dishes to choose from: sourdough, new potatoes, padron peppers, grilled broccoli and corn ribs (all vegetarian), chicken, salt beef and baby back ribs.",
-          items: [
-            {
-              name: "Standard",
-              price: "£40",
-              unit: "per guest",
-              lines: [
-                "Welcome glass of wine or beer",
-                "2 cocktails each: Rhum Tavern Mojito, Tepache Rum Punch, Parlay or Inferno",
-                "1 dish from the grill",
-              ],
-            },
-            {
-              name: "Premium",
-              price: "£60",
-              unit: "per guest",
-              lines: [
-                "Welcome prosecco and a shot of grog",
-                "2 cocktails each: Rhum Tavern Mojito, Drunken Sailor, Daiquiri of the Week or Inferno",
-                "2 dishes from the grill",
-              ],
-            },
-            {
-              name: "Luxury",
-              price: "£100",
-              unit: "per guest",
-              lines: [
-                "Welcome glass of Henri Giraud Aÿ Grand Cru champagne",
-                "3 cocktails each: Rhum Tavern Mojito, Drunken Sailor, Chester Copperpot or Dead Men Tell No Tales",
-                "A 1kg tomahawk or a whole lobster, or 3 dishes from the grill",
-              ],
-            },
-          ],
-        },
-        {
-          id: "drinks",
-          label: "Unlimited drinks",
-          intro: "Four hours of unlimited drinks for your group.",
-          items: [
-            {
-              name: "Standard",
-              price: "£10",
-              unit: "per guest",
-              lines: ["Unlimited tea, coffee and water", "Add unlimited soft drinks for £5"],
-            },
-            {
-              name: "Premium",
-              price: "£60",
-              unit: "per guest",
-              lines: ["Sparkling wine reception", "Unlimited soft drinks, beer, selected wine, spirits and mixers"],
-            },
-            {
-              name: "Luxury",
-              price: "£90",
-              unit: "per guest",
-              lines: [
-                "Sparkling wine reception",
-                "3 signature cocktails: Mojito, Daiquiri and Paloma",
-                "Unlimited soft drinks, beer, selected wine, spirits and mixers",
-              ],
-            },
-          ],
-        },
-        {
-          id: "dining",
-          label: "Dinner and lunch",
-          intro: "Sharing-style dining from the grill, for sit-down dinners and team lunches.",
-          items: [
-            {
-              name: "Sit-down dinner",
-              price: "£50",
-              unit: "per guest",
-              lines: [
-                "Sharing starters: sourdough, corn ribs, padron peppers, rum and thyme olives",
-                "2 mains: chicken, salt beef or baby back ribs, or a 1.1kg tomahawk for two",
-                "Sharing sides, then rum baba and exotic fruits",
-              ],
-            },
-            {
-              name: "Sit-down dinner",
-              price: "£75",
-              unit: "per guest",
-              lines: [
-                "Sharing starters, sides and dessert",
-                "2 mains, or pre-order a tomahawk for two or grilled king prawns",
-                "Add lobster (£7.50) or Alaskan king crab claws (£75)",
-              ],
-            },
-            {
-              name: "Full lunch",
-              price: "£35",
-              unit: "per guest",
-              lines: ["Sharing starters", "2 mains from the grill", "Sharing sides, rum baba and exotic fruits"],
-            },
-            {
-              name: "Light lunch",
-              price: "£20",
-              unit: "per guest",
-              lines: ["Sharing starters", "1 main from the grill", "Sharing sides"],
-            },
-          ],
-        },
-        {
-          id: "daytime",
-          label: "Daytime and kids",
-          intro: "For daytime hire. Add unlimited soft drinks (£5), unlimited tea, coffee and water (£10), or cold-pressed juice or smoothies (£7.50) per guest.",
-          items: [
-            {
-              name: "Continental breakfast",
-              price: "£12",
-              unit: "per guest",
-              lines: ["Sourdough toast and croissants", "Cold cuts and cheeses", "Preserves and butter"],
-            },
-            {
-              name: "Healthy breakfast",
-              price: "£20",
-              unit: "per guest",
-              lines: ["Exotic fruit platter to share", "Mango chia pots and berry overnight oats", "Avocado or poached eggs on sourdough"],
-            },
-            {
-              name: "Sharing platters",
-              price: "£25",
-              unit: "per guest",
-              lines: ["Crudités, grilled vegetables, houmous and tzatziki", "Local cheeses and charcuterie", "Finger sandwiches"],
-            },
-            {
-              name: "Kids' party",
-              price: "£20",
-              unit: "per child",
-              lines: [
-                "Finger sandwiches",
-                "Grilled chicken, corn ribs and potatoes",
-                "Unlimited soft drinks, plus a mocktail in a tankard",
-              ],
-            },
-          ],
-        },
-      ],
-      note: "Packages count towards your minimum spend. Tell us about allergies and dietary needs when we call.",
-    },
-
-    extras: {
-      title: "Entertainment and extras",
-      intro: "Book a band, our resident DJ, or performers who suit a pirate ship.",
-      note: "Charged on top of your minimum spend. Performers do 2 to 3 sets.",
-      groups: [
-        {
-          title: "Performers",
-          // Six acts share one price, so they share one row.
-          rows: [
-            {
-              name: "Any one performer",
-              detail: "Fire breather, burlesque dancer, contortionist, pirate re-enactor, bubble performer or magician, for 2 hours",
-              price: "£350",
-            },
-            { name: "Snake charmer", detail: "2 hours", price: "£400" },
-          ],
-        },
-        {
-          title: "Music",
-          rows: [
-            { name: "Resident DJ", detail: "4 hours", price: "£300" },
-            { name: "Resident band", detail: "2-piece, 3 hours", price: "£450" },
-            { name: "Pirate band", detail: "4-piece, 3 hours", price: "£600" },
-            { name: "Bongo player", detail: "2 hours", price: "£350" },
-          ],
-        },
-        {
-          title: "Late nights and more",
-          rows: [
-            { name: "Late licence", detail: "1am – 4am, minimum spend per hour", price: "£300" },
-            { name: "Security", detail: "Per hour", price: "£22" },
-            { name: "Flowers and cakes", detail: "Priced on request", price: "Ask us" },
-          ],
         },
       ],
     },
 
-    // The first photo fills the big slot, so it must be a full-size one; the
-    // 640px Instagram photos go in the small tiles.
+    addOns: {
+      title: "Entertainment for a pirate ship",
+      intro: "Add a performer, a band or our resident DJ. We'll talk you through it on the call.",
+      items: [
+        { emoji: "🔥", name: "Fire breather" },
+        { emoji: "🏴‍☠️", name: "Pirate band", text: "Four-piece" },
+        { emoji: "🎧", name: "Resident DJ" },
+        { emoji: "🎸", name: "Resident band", text: "Two-piece" },
+        { emoji: "💃", name: "Burlesque dancer" },
+        { emoji: "🎩", name: "Magician" },
+        { emoji: "🐍", name: "Snake charmer" },
+        { emoji: "🌙", name: "Late licence", text: "Open until 4am" },
+      ],
+    },
+
+    // The first photo also fills the closing call to action, so it must be full size.
     gallery: {
       title: "Nights aboard The Inferno",
-      images: [PHOTO.curtainedBar, PHOTO.firePerformer, PHOTO.flames, PHOTO.creators],
-    },
-
-    howItWorks: {
-      title: "From enquiry to your night",
-      steps: [
-        {
-          title: "Answer six quick questions",
-          text: "About a minute. Your answers show us which space and package fit.",
-        },
-        {
-          title: "We call you when it suits",
-          text: "At the day and time you picked, to check your date and talk through menus, drinks and entertainment.",
-        },
-        {
-          title: "Confirm your booking",
-          text: "Come for a viewing first if you like. Your events manager then sorts menus, pre-orders and the details.",
-        },
-      ],
+      images: [PHOTO.curtainedBar, PHOTO.firePerformer, PHOTO.flames, PHOTO.creators, PHOTO.barrels, PHOTO.chandelier],
     },
 
     faqs: {
       title: "Before you book",
       items: [
         {
-          question: "What does minimum spend mean?",
-          answer: "There's no fee to hire the space. Instead, your group spends an agreed amount on food and drink during the event. If the bill comes in under it, the difference is charged as a hire fee. Minimum spends include VAT and service.",
+          question: "Is there a hire fee?",
+          answer: "Not for the evening spaces. Your group spends an agreed amount on food and drink during the event instead. We'll give you the figure for your date when we call.",
         },
         {
           question: "How many people can you host?",
@@ -633,7 +464,7 @@ const config: ClientConfig = {
         },
         {
           question: "Can we bring our own DJ?",
-          answer: "Yes. DJ decks are there for your own DJ, or book our resident DJ for four hours (£300). There's also a screen and microphone for speeches, presentations and karaoke.",
+          answer: "Yes. DJ decks are there for your own DJ, or book our resident DJ. There's also a screen and microphone for speeches, presentations and karaoke.",
         },
         {
           question: "Can we have our own cocktail menu?",
@@ -641,15 +472,15 @@ const config: ClientConfig = {
         },
         {
           question: "How late can we stay?",
-          answer: "Ask about our late licence: we can stay open from 1am to 4am, with a £300 minimum spend for each extra hour.",
+          answer: "Ask about our late licence: we can stay open until 4am.",
         },
         {
           question: "Do you cater for dietary needs?",
-          answer: "Every grill package includes vegetarian dishes. Tell us about allergies and dietary needs when we call and we'll plan around them.",
+          answer: "Every menu includes vegetarian dishes. Tell us about allergies and dietary needs when we call and we'll plan around them.",
         },
         {
           question: "Do you host kids' parties?",
-          answer: "Yes, as daytime events. Our kids' party package is £20 a child, with food from the grill and mocktails served in tankards.",
+          answer: "Yes, as daytime events, with food from the grill and mocktails served in tankards.",
         },
         {
           question: "Can we come and see the venue first?",

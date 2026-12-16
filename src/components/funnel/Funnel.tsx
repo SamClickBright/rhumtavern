@@ -7,7 +7,7 @@ import { cn, Headline, Logo } from "@/components/Brand";
 import { Alert, ArrowLeft, Calendar, Lock, Phone, Spinner } from "@/components/icons";
 import { qualify } from "@/lib/qualification";
 import { normalisePhone, splitName, validateContact, type ContactErrors, type ContactInput } from "@/lib/contact";
-import { addDays, daysBetween, formatParts, hourIn, isIsoDate, todayIn, upcomingCallbackDays } from "@/lib/dates";
+import { addDays, daysBetween, formatParts, hourIn, isIsoDate, todayIn, upcomingCallbackDays, weekdayOf } from "@/lib/dates";
 import type { LeadRequest, LeadResponse } from "@/lib/lead";
 import { metaEvent, pushEvent } from "@/lib/tracking";
 import {
@@ -20,11 +20,25 @@ import {
   writeJson,
   type StoredResult,
 } from "@/lib/storage";
-import { DateChoice, ImageChoice, Thumbnail, TileChoice, type Modality } from "./Choices";
+import { DateChoice, ImageChoice, PhotoTile, PillChoice, Thumbnail, TileChoice, type Modality } from "./Choices";
 import { DesktopVisual, MobileHero } from "./Visual";
 
-const STEPS = ["event", "guests", "date", "budget", "callback", "contact"] as const satisfies readonly FunnelStepId[];
+const ALL_STEPS = ["event", "guests", "date", "budget", "callback", "contact"] as const satisfies readonly FunnelStepId[];
 type StepId = FunnelStepId;
+
+/**
+ * The callback step drops out when the config makes it an optional preference
+ * on the contact step, and the budget step when there are no budget bands.
+ */
+function stepsFor(config: ClientConfig): readonly StepId[] {
+  const f = config.funnel;
+  return ALL_STEPS.filter(
+    (s) => !(s === "callback" && f.callback.optional) && !(s === "budget" && f.budgetRanges.length === 0),
+  );
+}
+
+/** Sent as the budget when the funnel doesn't ask for one (see `budgetRanges`). */
+const NO_BUDGET = "none";
 
 interface Answers {
   eventType?: string;
@@ -46,24 +60,22 @@ interface Progress {
 
 const AUTO_ADVANCE_MS = 360;
 
-/** Steps where tapping an answer moves on by itself. */
-const AUTO_STEPS: readonly StepId[] = ["event", "guests", "date", "budget"];
-
-const FIELD_STEP: Partial<Record<keyof LeadRequest, number>> = {
-  eventType: 0,
-  guests: 1,
-  timeframe: 2,
-  eventDate: 2,
-  budget: 3,
-  callbackDay: 4,
-  callbackTime: 4,
+/** The step each answer is asked on (server errors send the visitor back there). */
+const FIELD_STEP: Partial<Record<keyof LeadRequest, StepId>> = {
+  eventType: "event",
+  guests: "guests",
+  timeframe: "date",
+  eventDate: "date",
+  budget: "budget",
+  callbackDay: "callback",
+  callbackTime: "callback",
 };
 
 function defaultCopy(config: ClientConfig): Record<StepId, { title: string; subtitle: string }> {
   return {
     event: {
       title: "What are you celebrating?",
-      subtitle: "Pick your occasion and we'll tailor everything around it.",
+      subtitle: "Pick your occasion and we’ll tailor everything around it.",
     },
     guests: {
       title: "How many guests are you expecting?",
@@ -74,16 +86,16 @@ function defaultCopy(config: ClientConfig): Record<StepId, { title: string; subt
       subtitle: "Choose a rough timeframe, or pick your date if you already have one.",
     },
     budget: {
-      title: "What's your approximate total budget?",
+      title: "What’s your approximate total budget?",
       subtitle: "Food, drink and venue hire together. It helps us shape the right package.",
     },
     callback: {
-      title: "When's best for a quick call?",
+      title: "When’s best for a quick call?",
       subtitle: "A member of our events team will call to check your date and talk through your plans.",
     },
     contact: {
       title: "Where should we reach you?",
-      subtitle: "Last step. We'll check availability and call you at the time you picked.",
+      subtitle: "Last step. We’ll check availability and call you at the time you picked.",
     },
   };
 }
@@ -93,6 +105,13 @@ export function Funnel({ config }: { config: ClientConfig }) {
   const cc = config.venue.phoneCountryCode;
   const router = useRouter();
   const copy = { ...defaultCopy(config), ...f.stepCopy };
+  const STEPS = useMemo(() => stepsFor(config), [config]);
+  // Index of the step an answer is asked on; the contact step when it's asked there.
+  const stepOf = (id: StepId | undefined) => {
+    if (!id) return undefined;
+    const i = STEPS.indexOf(id);
+    return i >= 0 ? i : STEPS.indexOf("contact");
+  };
 
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState<"forward" | "back">("forward");
@@ -133,14 +152,14 @@ export function Funnel({ config }: { config: ClientConfig }) {
       ? Boolean(answers.eventDate && isIsoDate(answers.eventDate) && today && daysBetween(today, answers.eventDate) >= 0)
       : Boolean(answers.timeframe);
 
-  const stepValid = [
-    Boolean(answers.eventType),
-    Boolean(answers.guests),
-    dateValid,
-    Boolean(answers.budget),
-    Boolean(answers.callbackDay && answers.callbackTime),
-    true,
-  ];
+  const stepValid: Record<StepId, boolean> = {
+    event: Boolean(answers.eventType),
+    guests: Boolean(answers.guests),
+    date: dateValid,
+    budget: Boolean(answers.budget),
+    callback: Boolean(answers.callbackDay && answers.callbackTime),
+    contact: true,
+  };
 
   const selectedEvent = f.eventTypes.find((e) => e.id === answers.eventType);
   const visualImage: ImageAsset = selectedEvent?.image ?? config.branding.heroImage;
@@ -167,7 +186,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
     if (saved?.submissionId && Date.now() - saved.savedAt < PROGRESS_TTL_MS) {
       const a = sanitise(saved.answers, config, t);
       session.current = { submissionId: saved.submissionId, startedAt: saved.startedAt };
-      initial = Math.min(saved.step, firstIncomplete(a, t));
+      initial = Math.min(saved.step, firstIncomplete(a, t, STEPS));
       setAnswers(a);
       setStep(initial);
     } else {
@@ -187,7 +206,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
       viewTracked.current = true;
       pushEvent("funnel_view", { venue: config.id, resumed_at_step: initial ? STEPS[initial] : undefined });
     }
-  }, [config, f.callback.daysToShow, f.callback.weekdays]);
+  }, [config, f.callback.daysToShow, f.callback.weekdays, STEPS]);
   /* eslint-enable react-hooks/set-state-in-effect */
 
   // Persist progress (option ids only, never contact details). `clock` is set
@@ -250,7 +269,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
     window.scrollTo({ top: 0 });
     headingRef.current?.focus({ preventScroll: true });
     if (STEPS[step] === "contact") router.prefetch("/thank-you");
-  }, [step, exited, router]);
+  }, [step, exited, router, STEPS]);
 
   /* -------------------------------- navigation ------------------------------- */
 
@@ -356,7 +375,8 @@ export function Funnel({ config }: { config: ClientConfig }) {
     setSubmitError(null);
 
     const errors = validateContact(contact, cc);
-    const firstBad = (["name", "email", "phone"] as const).find((k) => errors[k]);
+    // Same order as the fields: phone before email, as the call is what happens next.
+    const firstBad = (["name", "phone", "email"] as const).find((k) => errors[k]);
     if (firstBad) {
       ({ name: nameRef, email: emailRef, phone: phoneRef })[firstBad].current?.focus();
       return;
@@ -370,9 +390,9 @@ export function Funnel({ config }: { config: ClientConfig }) {
       guests: answers.guests!,
       timeframe: answers.timeframe!,
       eventDate: answers.timeframe === "exact" ? answers.eventDate : undefined,
-      budget: answers.budget!,
-      callbackDay: answers.callbackDay!,
-      callbackTime: answers.callbackTime!,
+      budget: answers.budget ?? NO_BUDGET,
+      callbackDay: answers.callbackDay ?? "any",
+      callbackTime: answers.callbackTime ?? "any",
       name: contact.name.trim(),
       email: contact.email.trim(),
       phone: normalisePhone(contact.phone, cc) ?? contact.phone.trim(),
@@ -425,11 +445,11 @@ export function Funnel({ config }: { config: ClientConfig }) {
           const fe = data.fieldErrors;
           setServerErrors({ name: fe.name, email: fe.email, phone: fe.phone });
           const earlier = (Object.keys(fe) as (keyof LeadRequest)[])
-            .map((k) => FIELD_STEP[k])
+            .map((k) => stepOf(FIELD_STEP[k]))
             .filter((s): s is number => s !== undefined)
             .sort((a, b) => a - b)[0];
           if (earlier !== undefined) {
-            const field = (Object.keys(fe) as (keyof LeadRequest)[]).find((k) => FIELD_STEP[k] === earlier)!;
+            const field = (Object.keys(fe) as (keyof LeadRequest)[]).find((k) => stepOf(FIELD_STEP[k]) === earlier)!;
             setStepError({ step: earlier, message: fe[field] ?? data.message });
             window.history.replaceState({ ...window.history.state, phf: earlier }, "");
             baseStep.current = Math.min(baseStep.current, earlier);
@@ -444,7 +464,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
     } catch {
       pushEvent("funnel_submit_error", { venue: config.id, error_type: "network" });
       setSubmitError(
-        `We couldn't connect. Please check your signal and try again, or call us on ${config.contact.phone}.`,
+        `We couldn’t connect. Please check your signal and try again, or call us on ${config.contact.phone}.`,
       );
     } finally {
       if (!leaving) setSubmitting(false);
@@ -455,7 +475,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   const id = STEPS[step];
   const isContact = id === "contact";
-  const canContinue = stepValid[step];
+  const canContinue = stepValid[id];
   const choiceBase = { modality: modality as Modality };
 
   let content: ReactNode = null;
@@ -480,6 +500,46 @@ export function Funnel({ config }: { config: ClientConfig }) {
             />
           ))}
         </div>
+      </fieldset>
+    );
+  } else if (id === "event" && f.eventLayout === "tiles") {
+    const withImages = f.eventTypes.filter((e) => e.image);
+    const plain = f.eventTypes.filter((e) => !e.image);
+    content = (
+      <fieldset>
+        <legend className="sr-only">{copy.event.title}</legend>
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-3 lg:gap-3">
+          {withImages.map((e) => (
+            <PhotoTile
+              key={e.id}
+              eager
+              {...choiceBase}
+              name="eventType"
+              value={e.id}
+              checked={answers.eventType === e.id}
+              label={e.label}
+              image={e.image!}
+              sizes="(min-width: 1024px) 200px, 50vw"
+              onPick={(v, adv) => pick("eventType", v, adv)}
+            />
+          ))}
+        </div>
+        {plain.length ? (
+          <div className="mt-2 grid gap-2 sm:mt-3">
+            {plain.map((e) => (
+              <PillChoice
+                key={e.id}
+                {...choiceBase}
+                name="eventType"
+                value={e.id}
+                checked={answers.eventType === e.id}
+                label={e.label}
+                sub={e.description}
+                onPick={(v, adv) => pick("eventType", v, adv)}
+              />
+            ))}
+          </div>
+        ) : null}
       </fieldset>
     );
   } else if (id === "event") {
@@ -542,16 +602,18 @@ export function Funnel({ config }: { config: ClientConfig }) {
     content = (
       <fieldset>
         <legend className="sr-only">{copy[id].title}</legend>
-        <div className="grid gap-3">
-          {options.map((o) => (
-            <TileChoice
+        {/* Guest bands are short, two to a row; budgets read best one to a line. */}
+        <div className={cn("grid gap-2 sm:gap-2.5", id === "guests" && "grid-cols-2")}>
+          {options.map((o, i) => (
+            <PillChoice
               key={o.id}
               {...choiceBase}
               name={field}
               value={o.id}
               checked={answers[field] === o.id}
-              label={id === "guests" ? `${o.label} guests` : o.label}
-              description={o.description}
+              label={o.label}
+              // An odd one out takes the whole row rather than half of it.
+              className={id === "guests" && options.length % 2 === 1 && i === options.length - 1 ? "col-span-2" : undefined}
               onPick={(v, adv) => pick(field, v, adv)}
             />
           ))}
@@ -566,21 +628,27 @@ export function Funnel({ config }: { config: ClientConfig }) {
       exact && answers.eventDate && today && isIsoDate(answers.eventDate) && daysBetween(today, answers.eventDate) < 0
         ? "That date has already passed."
         : undefined;
+    // Two to a row only while every label stays on one line in half a 320px
+    // phone; longer ones ("3 – 6 months") get a row each instead of wrapping.
+    const twoUp = f.timeframes.every((t) => t.label.length <= 10);
+    const offerDays = f.qualification.offerWeekdays;
+    const offDay = Boolean(
+      exact && !dateError && dateValid && offerDays && !offerDays.includes(weekdayOf(answers.eventDate!)),
+    );
     content = (
       <fieldset>
         <legend className="sr-only">{copy.date.title}</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {/* First, because "check availability" means a date: people with one are the best leads. */}
+        <div className={cn("grid gap-2 sm:gap-2.5", twoUp && "grid-cols-2")}>
+          {/* First, because people with a date are the best leads. */}
           {f.allowExactDate ? (
-            <div className="sm:col-span-2">
-              <TileChoice
+            <div className={twoUp ? "col-span-2" : undefined}>
+              <PillChoice
                 {...choiceBase}
-                compact
                 name="timeframe"
                 value="exact"
                 checked={exact}
                 label="I have a date"
-                description="Pick it on the calendar"
+                sub="Pick it on the calendar"
                 leading={<Calendar className="shrink-0 text-brand" />}
                 onPick={(v) => {
                   pick("timeframe", v, false);
@@ -588,7 +656,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                 }}
               />
               {exact ? (
-                <div className="mt-3 animate-fade rounded-2xl border border-action bg-surface p-4 sm:p-5">
+                <div className="mt-2 animate-fade rounded-2xl border border-action bg-surface p-3.5 sm:p-5">
                   <label htmlFor="event-date" className="block text-[16px] font-bold text-brand">
                     Your event date
                   </label>
@@ -601,24 +669,41 @@ export function Funnel({ config }: { config: ClientConfig }) {
                     value={answers.eventDate ?? ""}
                     onChange={(e) => pick("eventDate", e.target.value || undefined, false)}
                     aria-invalid={Boolean(dateError)}
-                    aria-describedby={dateError ? "event-date-error" : undefined}
-                    className="mt-2 block h-14 w-full appearance-none rounded-xl border border-ink/40 bg-canvas px-4 text-[16px] text-ink outline-none focus:border-action focus:ring-4 focus:ring-action/20"
+                    aria-describedby={dateError ? "event-date-error" : offDay && f.offDayNote ? "event-date-note" : undefined}
+                    className="mt-2 block h-14 w-full appearance-none rounded-xl border border-ink/50 bg-canvas px-4 text-[16px] text-ink outline-none focus:border-action focus:ring-4 focus:ring-action/20"
                   />
                   {dateError ? <FieldError id="event-date-error">{dateError}</FieldError> : null}
+                  {/* A note, not an error: e.g. a Saturday when free hire runs Monday to Friday.
+                      The live region is always there, so the note is announced when it appears. */}
+                  {f.offDayNote ? (
+                    <p id="event-date-note" role="status" className={cn("text-[15.5px] leading-relaxed text-ink", offDay && "mt-2.5")}>
+                      {offDay ? f.offDayNote : null}
+                    </p>
+                  ) : null}
+                  {/* Right under the date, not at the foot of the list below. */}
+                  {dateValid && !advancing ? (
+                    <button
+                      type="button"
+                      onClick={next}
+                      className="btn-primary mt-3 inline-flex h-13 w-full items-center justify-center rounded-full px-6 text-[17.5px] font-bold transition-colors"
+                    >
+                      Continue
+                    </button>
+                  ) : null}
                 </div>
               ) : null}
             </div>
           ) : null}
-          {f.timeframes.map((t) => (
-            <TileChoice
+          {f.timeframes.map((t, i) => (
+            <PillChoice
               key={t.id}
               {...choiceBase}
-              compact
               name="timeframe"
               value={t.id}
               checked={answers.timeframe === t.id}
               label={t.label}
-              description={t.description}
+              sub={t.description}
+              className={twoUp && f.timeframes.length % 2 === 1 && i === f.timeframes.length - 1 ? "col-span-2" : undefined}
               onPick={(v, adv) => pick("timeframe", v, adv, { eventDate: undefined })}
             />
           ))}
@@ -662,7 +747,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
             checked={answers.callbackDay === "any"}
             top=""
             main="Any day"
-            bottom="We'll call on the next free day"
+            bottom="We’ll call on the next free day"
             className="mt-2.5 w-full"
             onPick={pickCallbackDay}
           />
@@ -692,7 +777,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
                 value="any"
                 checked={answers.callbackTime === "any"}
                 label="Any time"
-                description="We'll call when we can"
+                description="We’ll call when we can"
                 onPick={(v) => pick("callbackTime", v, false)}
               />
             </div>
@@ -704,7 +789,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   if (isContact) {
     content = (
-      <form id="contact-form" noValidate onSubmit={submit} className="space-y-5">
+      <form id="contact-form" noValidate onSubmit={submit} className="space-y-4">
         <Summary config={config} answers={answers} />
         <Field
           id="name"
@@ -718,6 +803,25 @@ export function Funnel({ config }: { config: ClientConfig }) {
             setServerErrors((s) => ({ ...s, name: undefined }));
           }}
           onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+        />
+        <Field
+          id="phone"
+          label="Phone number"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          inputRef={phoneRef}
+          value={contact.phone}
+          error={errorFor("phone")}
+          hint={
+            f.phoneHint ??
+            (f.callback.optional ? "So our events team can call to help you plan." : "So we can call you at your chosen time.")
+          }
+          onChange={(v) => {
+            setContact((c) => ({ ...c, phone: v }));
+            setServerErrors((s) => ({ ...s, phone: undefined }));
+          }}
+          onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
         />
         <Field
           id="email"
@@ -734,22 +838,29 @@ export function Funnel({ config }: { config: ClientConfig }) {
           }}
           onBlur={() => setTouched((t) => ({ ...t, email: true }))}
         />
-        <Field
-          id="phone"
-          label="Phone number"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          inputRef={phoneRef}
-          value={contact.phone}
-          error={errorFor("phone")}
-          hint="So we can call you at your chosen time."
-          onChange={(v) => {
-            setContact((c) => ({ ...c, phone: v }));
-            setServerErrors((s) => ({ ...s, phone: undefined }));
-          }}
-          onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
-        />
+
+        {f.callback.optional && f.callback.slots.length ? (
+          // A preference, not a question: "Any time" is already picked.
+          <fieldset>
+            <legend className="text-[16px] font-bold text-brand">
+              Best time for a call <span className="font-medium text-muted">(optional)</span>
+            </legend>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[...f.callback.slots, { id: "any", label: "Any time", description: "" }].map((s) => (
+                <PillChoice
+                  key={s.id}
+                  {...choiceBase}
+                  name="callbackTime"
+                  value={s.id}
+                  checked={(answers.callbackTime ?? "any") === s.id}
+                  label={s.label}
+                  sub={s.description || undefined}
+                  onPick={(v) => pick("callbackTime", v, false)}
+                />
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
 
         {/* Honeypot: hidden from people and assistive tech. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -778,6 +889,20 @@ export function Funnel({ config }: { config: ClientConfig }) {
           </div>
         ) : null}
 
+        <button
+          type="submit"
+          disabled={submitting}
+          className="btn-primary inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-6 text-[18px] font-bold transition-colors disabled:cursor-wait"
+        >
+          {submitting ? (
+            <>
+              <Spinner /> Sending…
+            </>
+          ) : (
+            (f.submitLabel ?? "Check availability")
+          )}
+        </button>
+
         <p className="flex gap-2 text-[15px] leading-relaxed text-muted">
           <Lock width={15} height={15} className="mt-0.5 shrink-0" />
           <span>
@@ -799,30 +924,20 @@ export function Funnel({ config }: { config: ClientConfig }) {
 
   const heading = copy[id];
   const exit = exited ? f.exit : undefined;
+  const b = config.branding;
+  // The first question sits under the offer ("Get your brochure"), so the offer is the heading there.
+  const offerFirst = step === 0 && Boolean(b.ctaTitle);
+  const bandHasLogo = step === 0 && !exit && Boolean(b.mobileHeroImage);
 
-  // The gold button only appears when it does something. Until then a hint
-  // says what to do, so a dead button never sits under the thumb.
-  const showButton = isContact || (canContinue && !advancing);
-  let hint = "";
-  if (!showButton && !advancing) {
-    if (id === "callback") {
-      hint = answers.callbackDay
-        ? "Pick a time to carry on"
-        : answers.callbackTime
-          ? "Pick a day to carry on"
-          : "Pick a day and a time to carry on";
-    } else if (id === "date" && answers.timeframe === "exact") {
-      hint = "Choose your date to carry on";
-    } else if (AUTO_STEPS.includes(id)) {
-      hint = "Tap an answer to carry on";
-    }
-  }
+  // Continue only appears when it does something: after a keyboard pick, on
+  // a step answered earlier, or once a date is chosen. A tap moves on by itself.
+  const showButton = !isContact && canContinue && !advancing && !(id === "date" && answers.timeframe === "exact");
 
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <DesktopVisual config={config} image={visualImage} upcoming={eventImages} />
 
-      {/* overflow-x-clip (not hidden) keeps the sticky header/footer working.
+      {/* overflow-x-clip (not hidden) keeps the sticky header working.
           data-progress tells the sticky bar how far the visitor has got. */}
       <main
         id="enquire"
@@ -830,16 +945,19 @@ export function Funnel({ config }: { config: ClientConfig }) {
         data-steps={STEPS.length}
         className="relative flex min-h-dvh flex-col overflow-x-clip"
       >
-        <MobileHeader config={config} />
+        {/* On question 1 the phone photo band carries the logo, so no header bar above it. */}
+        {bandHasLogo ? null : <MobileHeader config={config} />}
 
         <header className="hidden items-center justify-end px-14 pt-9 lg:flex xl:px-20">
-          <a
-            href={`tel:${config.contact.phoneHref}`}
-            onClick={() => pushEvent("click_to_call", { venue: config.id, location: "header" })}
-            className="tabular inline-flex items-center gap-2 text-[16px] font-bold text-brand underline-offset-4 hover:underline"
-          >
-            <Phone width={17} height={17} /> {config.contact.phone}
-          </a>
+          {config.contact.hidePhone ? null : (
+            <a
+              href={`tel:${config.contact.phoneHref}`}
+              onClick={() => pushEvent("click_to_call", { venue: config.id, location: "header" })}
+              className="tabular inline-flex items-center gap-2 text-[16px] font-bold text-brand underline-offset-4 hover:underline"
+            >
+              <Phone width={17} height={17} /> {config.contact.phone}
+            </a>
+          )}
         </header>
 
         <div className="resume-hide">
@@ -853,7 +971,7 @@ export function Funnel({ config }: { config: ClientConfig }) {
           )}
         </div>
 
-        <div className="resume-hide relative flex flex-1 flex-col px-5 pt-6 sm:px-8 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
+        <div className="resume-hide relative flex flex-1 flex-col px-4 pt-4 pb-10 min-[400px]:px-5 sm:px-8 sm:pt-6 lg:justify-center lg:px-14 lg:pt-4 lg:pb-12 xl:px-20">
           <div className="mx-auto flex w-full max-w-[600px] flex-1 flex-col lg:flex-none">
             {exit ? (
               <ExitScreen
@@ -868,25 +986,55 @@ export function Funnel({ config }: { config: ClientConfig }) {
               />
             ) : (
             <>
-            <div className="flex items-center gap-4">
-              <p className="tabular shrink-0 text-[15.5px] font-bold text-brand">
-                Question {step + 1} <span className="font-medium text-muted">of {STEPS.length}</span>
-              </p>
-              <ProgressBar current={step} total={STEPS.length} currentDone={canContinue && !isContact} />
-            </div>
+            {/* No progress on question 1: "1 of 5" reads as work before anything is picked. */}
+            {step > 0 ? (
+              <div className="flex h-10 items-center gap-3">
+                <button
+                  type="button"
+                  onClick={back}
+                  disabled={submitting}
+                  className="-ml-2 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-2 text-[15.5px] font-bold text-brand transition-colors hover:bg-ink/5 disabled:opacity-50"
+                >
+                  <ArrowLeft width={18} height={18} />
+                  Back
+                </button>
+                <p className="tabular shrink-0 text-[14.5px] font-bold text-muted">
+                  <span className="text-brand">{step + 1}</span> of {STEPS.length}
+                </p>
+                <ProgressBar current={step} total={STEPS.length} currentDone={canContinue && !isContact} />
+              </div>
+            ) : null}
 
             <div key={step} className={direction === "forward" ? "animate-step-in" : "animate-step-back"}>
-              <div className="mt-5 mb-6 sm:mt-7 sm:mb-8">
-                <h2
-                  ref={headingRef}
-                  tabIndex={-1}
-                  className="font-display text-[2.05rem] leading-[1.05] font-medium tracking-[-0.02em] text-brand text-balance outline-none sm:text-[2.9rem]"
-                >
-                  {heading.title}
-                </h2>
-                <p className="mt-3 max-w-lg text-[17.5px] leading-relaxed text-ink text-pretty sm:text-[18.5px]">
-                  {heading.subtitle}
-                </p>
+              <div className={cn(step === 0 ? "mb-3 lg:mt-2 lg:mb-5" : "mt-3 mb-4 sm:mt-5 sm:mb-6")}>
+                {offerFirst ? (
+                  <>
+                    {/* Phones have the offer in the photo band above; desktop shows it here. */}
+                    <p className="hidden font-display text-[2.3rem] leading-[1.12] text-brand text-balance lg:mb-2 lg:block">
+                      {b.ctaTitle}
+                    </p>
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="text-[21px] leading-tight font-bold text-ink outline-none min-[400px]:text-[22px] lg:text-[19px]"
+                    >
+                      {heading.title}
+                    </h2>
+                  </>
+                ) : (
+                  <>
+                    <h2
+                      ref={headingRef}
+                      tabIndex={-1}
+                      className="font-display text-[1.6rem] leading-[1.12] text-brand text-balance outline-none min-[400px]:text-[1.75rem] sm:text-[2.4rem]"
+                    >
+                      {heading.title}
+                    </h2>
+                    <p className="mt-1.5 max-w-lg text-[15.5px] leading-relaxed text-muted text-pretty sm:text-[17px]">
+                      {heading.subtitle}
+                    </p>
+                  </>
+                )}
                 {stepError?.step === step ? (
                   <div role="alert" className="mt-4">
                     <FieldError id="step-error">{stepError.message}</FieldError>
@@ -895,50 +1043,23 @@ export function Funnel({ config }: { config: ClientConfig }) {
               </div>
 
               {content}
+
+              {showButton ? (
+                <button
+                  type="button"
+                  onClick={next}
+                  className="btn-primary mt-5 inline-flex h-14 w-full items-center justify-center rounded-full px-6 text-[18px] font-bold transition-colors"
+                >
+                  Continue
+                </button>
+              ) : null}
+
+              {offerFirst && b.ctaText ? (
+                <p className="mt-5 hidden max-w-[56ch] text-[16px] leading-relaxed text-muted text-pretty lg:block">
+                  {b.ctaText}
+                </p>
+              ) : null}
             </div>
-
-            {step === 0 && !showButton ? (
-              // Question 1 moves on as soon as an answer is tapped: no footer needed.
-              <div aria-hidden className="mt-auto pb-8 lg:pb-0" />
-            ) : (
-            <footer className="pb-safe sticky bottom-0 z-20 -mx-5 mt-auto border-t border-line bg-canvas/92 px-5 pt-3 backdrop-blur-xl sm:-mx-8 sm:px-8 lg:static lg:mx-0 lg:mt-9 lg:border-0 lg:bg-transparent lg:px-0 lg:pt-0 lg:pb-0 lg:backdrop-blur-none">
-              <div className="mt-4 flex items-center gap-3 lg:mt-0">
-                {step > 0 ? (
-                  <button
-                    type="button"
-                    onClick={back}
-                    disabled={submitting}
-                    className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-line bg-transparent px-5 text-[16.5px] font-bold text-brand transition-colors hover:border-ink/50 disabled:opacity-50"
-                  >
-                    <ArrowLeft />
-                    <span className="sr-only sm:not-sr-only">Back</span>
-                  </button>
-                ) : null}
-
-                {showButton ? (
-                  <button
-                    type={isContact ? "submit" : "button"}
-                    form={isContact ? "contact-form" : undefined}
-                    onClick={isContact ? undefined : next}
-                    disabled={submitting}
-                    className="btn-primary inline-flex h-14 flex-1 items-center justify-center gap-2 rounded-full px-6 text-[18px] font-bold transition-colors disabled:cursor-wait"
-                  >
-                    {submitting ? (
-                      <>
-                        <Spinner /> Sending…
-                      </>
-                    ) : (
-                      <>{isContact ? "Check availability" : "Continue"}</>
-                    )}
-                  </button>
-                ) : (
-                  <p className="flex h-14 min-w-0 flex-1 items-center pl-1 text-[16.5px] leading-snug font-medium text-muted">
-                    {hint}
-                  </p>
-                )}
-              </div>
-            </footer>
-            )}
             </>
             )}
           </div>
@@ -1004,13 +1125,15 @@ function ExitScreen({
         >
           <ArrowLeft width={17} height={17} /> Change my answer
         </button>
-        <a
-          href={`tel:${config.contact.phoneHref}`}
-          onClick={() => pushEvent("click_to_call", { venue: config.id, location: "exit" })}
-          className="tabular inline-flex items-center gap-2 text-muted underline-offset-4 hover:text-ink hover:underline"
-        >
-          <Phone width={16} height={16} /> Or call {config.contact.phone}
-        </a>
+        {config.contact.hidePhone ? null : (
+          <a
+            href={`tel:${config.contact.phoneHref}`}
+            onClick={() => pushEvent("click_to_call", { venue: config.id, location: "exit" })}
+            className="tabular inline-flex items-center gap-2 text-muted underline-offset-4 hover:text-ink hover:underline"
+          >
+            <Phone width={16} height={16} /> Or call {config.contact.phone}
+          </a>
+        )}
       </div>
     </div>
   );
@@ -1018,18 +1141,20 @@ function ExitScreen({
 
 function MobileHeader({ config }: { config: ClientConfig }) {
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-canvas/92 px-5 pt-[env(safe-area-inset-top)] backdrop-blur-xl sm:px-8 lg:hidden">
+    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-canvas/92 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl min-[400px]:px-5 sm:px-8 lg:hidden">
       <a href={config.venue.websiteUrl} aria-label={`${config.venue.name} website`}>
-        <Logo config={config} variant="dark" className="h-[52px]" preload />
+        <Logo config={config} variant="dark" className="h-[44px]" preload />
       </a>
-      <a
-        href={`tel:${config.contact.phoneHref}`}
-        onClick={() => pushEvent("click_to_call", { venue: config.id, location: "mobile_header" })}
-        className="inline-flex h-11 items-center gap-2 rounded-full border border-line px-4 text-[15.5px] font-bold whitespace-nowrap text-brand"
-      >
-        <Phone width={16} height={16} />
-        Call us
-      </a>
+      {config.contact.hidePhone ? null : (
+        <a
+          href={`tel:${config.contact.phoneHref}`}
+          onClick={() => pushEvent("click_to_call", { venue: config.id, location: "mobile_header" })}
+          className="inline-flex h-10 items-center gap-2 rounded-full border border-line px-4 text-[15.5px] font-bold whitespace-nowrap text-brand"
+        >
+          <Phone width={16} height={16} />
+          Call us
+        </a>
+      )}
     </header>
   );
 }
@@ -1107,7 +1232,7 @@ function Field({
         autoCapitalize={id === "name" ? "words" : "off"}
         autoCorrect="off"
         spellCheck={false}
-        enterKeyHint={id === "phone" ? "send" : "next"}
+        enterKeyHint={id === "email" ? "send" : "next"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
@@ -1115,7 +1240,7 @@ function Field({
         aria-describedby={describedBy}
         className={cn(
           "mt-2 block h-14 w-full rounded-xl border bg-surface px-4 text-[17px] text-brand transition-[border-color,box-shadow] outline-none focus:border-action focus:ring-4 focus:ring-action/20",
-          error ? "border-danger/60" : "border-ink/40",
+          error ? "border-danger/60" : "border-ink/50",
         )}
       />
       {error ? (
@@ -1170,10 +1295,14 @@ function Summary({ config, answers }: { config: ClientConfig; answers: Answers }
     <div className="space-y-1.5 border-l-2 border-line pl-4 text-[16px] leading-relaxed">
       <p className="text-ink">
         <span className="sr-only">Your answers: </span>
+        {/* The comma rides with the answer before it, so a line never starts with one. */}
         {items.map((item, i) => (
           <span key={item}>
-            {i > 0 ? " · " : null}
-            <span className="inline-block">{item}</span>
+            <span className="inline-block">
+              {item}
+              {i < items.length - 1 ? "," : null}
+            </span>
+            {i < items.length - 1 ? " " : null}
           </span>
         ))}
       </p>
@@ -1181,7 +1310,7 @@ function Summary({ config, answers }: { config: ClientConfig; answers: Answers }
         <p className="flex items-start gap-2 font-bold text-brand">
           <Phone width={16} height={16} className="mt-[0.3em] shrink-0" />
           <span>
-            We&apos;ll call you <span className="whitespace-nowrap">{day}</span>, {time}
+            We&rsquo;ll call you <span className="whitespace-nowrap">{day}</span>, {time}
           </span>
         </p>
       ) : null}
@@ -1251,11 +1380,15 @@ function sanitise(a: Answers, config: ClientConfig, today: string): Answers {
   };
 }
 
-function firstIncomplete(a: Answers, today: string): number {
-  if (!a.eventType) return 0;
-  if (!a.guests) return 1;
-  if (!a.timeframe || (a.timeframe === "exact" && (!a.eventDate || daysBetween(today, a.eventDate) < 0))) return 2;
-  if (!a.budget) return 3;
-  if (!a.callbackDay || !a.callbackTime) return 4;
-  return 5;
+function firstIncomplete(a: Answers, today: string, steps: readonly StepId[]): number {
+  const done: Record<StepId, boolean> = {
+    event: Boolean(a.eventType),
+    guests: Boolean(a.guests),
+    date: Boolean(a.timeframe) && !(a.timeframe === "exact" && (!a.eventDate || daysBetween(today, a.eventDate) < 0)),
+    budget: Boolean(a.budget),
+    callback: Boolean(a.callbackDay && a.callbackTime),
+    contact: false,
+  };
+  const i = steps.findIndex((s) => !done[s]);
+  return i === -1 ? steps.length - 1 : i;
 }

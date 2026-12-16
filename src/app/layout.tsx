@@ -89,6 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     "--c-danger": col.danger ?? "#9b1c1c",
     "--c-action": col.action ?? col.brand,
     "--c-action-contrast": col.actionContrast ?? col.brandContrast,
+    "--c-input": col.input ?? `color-mix(in srgb, ${col.text} 50%, ${col.background})`,
     ...(col.paper
       ? {
           "--p-background": col.paper.background,

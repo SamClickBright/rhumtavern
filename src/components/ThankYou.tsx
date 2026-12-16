@@ -68,12 +68,12 @@ export function ThankYou({ config }: { config: ClientConfig }) {
   const event = f.eventTypes.find((e) => e.id === result?.eventType);
   const image: ImageAsset = event?.image ?? config.branding.heroImage;
   const slot = f.callback.slots.find((s) => s.id === result?.callbackTime);
-  const timeLabel = slot ? `${slot.label}, ${slot.description}` : "At any time";
+  const timeLabel = slot ? `${slot.label}, ${slot.description}` : "You’re happy with any time";
 
   const headline = copy ? fill(copy.headline) : "Thank you for your enquiry.";
   const body = copy
     ? fill(copy.body)
-    : "Our events team will be in touch within one working day. If you'd like to talk sooner, give us a call.";
+    : "Our events team will be in touch within one working day. If you’d like to talk sooner, give us a call.";
   const showCallback = outcome === "qualified" || outcome === "needs_review";
 
   const callDate = result?.callbackDay && isIsoDate(result.callbackDay) ? formatParts(result.callbackDay) : null;
@@ -116,34 +116,51 @@ export function ThankYou({ config }: { config: ClientConfig }) {
               {headline}
             </h1>
             <p className="mt-4 max-w-[54ch] text-[18px] leading-relaxed text-ink text-pretty">{body}</p>
+            {showCallback && f.thankYouNote ? (
+              <p className="mt-5 flex gap-3 rounded-2xl border border-line bg-surface p-4 text-[16px] leading-relaxed text-ink">
+                <Mail width={20} height={20} className="mt-0.5 shrink-0 text-brand" />
+                {f.thankYouNote}
+              </p>
+            ) : null}
 
             {/* The call is what happens next, so it's the focus of the page. */}
             {showCallback ? (
-              <div className="mt-9 flex items-center gap-5 rounded-2xl border border-ink/30 bg-surface p-5 sm:p-6">
+              <div className="mt-9 flex items-center gap-4 rounded-2xl border border-ink/30 bg-surface p-5 sm:gap-5 sm:p-6">
                 {/* Calendar block for the call, matching the picker. */}
-                <div className="flex h-[96px] w-[80px] shrink-0 flex-col items-center justify-center self-start rounded-xl bg-brand text-brand-contrast">
-                  {callDate ? (
-                    <>
-                      <span className="text-[14px] font-semibold text-brand-contrast/85">{callDate.weekdayShort}</span>
-                      <span className="tabular mt-1 font-display text-[2rem] leading-none">{callDate.day}</span>
-                      <span className="mt-1 text-[14px] text-brand-contrast/85">{callDate.monthShort}</span>
-                    </>
-                  ) : (
-                    <Phone width={26} height={26} />
-                  )}
-                </div>
-                <div className="flex min-w-0 flex-col justify-center">
-                  <p className="text-[20px] leading-snug font-bold text-brand">
-                    {callDate
-                      ? `We'll call you on ${callDate.weekdayLong} ${callDate.day} ${callDate.monthLong}`
-                      : "We'll call you on the next free day"}
-                  </p>
-                  <p className="mt-1 text-[17px] text-ink">{timeLabel}</p>
-                  <p className="mt-3 text-[15px] text-muted">
-                    The call comes from <span className="tabular font-semibold whitespace-nowrap text-ink">{config.contact.phone}</span>.
-                    Save it so you know it&apos;s us.
-                  </p>
-                </div>
+                {callDate ? (
+                  <div className="flex h-[96px] w-[80px] shrink-0 flex-col items-center justify-center self-start rounded-xl bg-brand text-brand-contrast">
+                    <span className="text-[14px] font-semibold text-brand-contrast/85">{callDate.weekdayShort}</span>
+                    <span className="tabular mt-1 font-display text-[2rem] leading-none">{callDate.day}</span>
+                    <span className="mt-1 text-[14px] text-brand-contrast/85">{callDate.monthShort}</span>
+                  </div>
+                ) : (
+                  // No date to show, so a small icon that leaves the words room on a narrow phone.
+                  <span className="grid size-12 shrink-0 place-items-center self-start rounded-full bg-brand text-brand-contrast">
+                    <Phone width={22} height={22} />
+                  </span>
+                )}
+                {f.thankYouCall ? (
+                  // The venue's own words, e.g. when an agency's rep makes the call from another number.
+                  <div className="flex min-w-0 flex-col justify-center">
+                    <p className="text-[20px] leading-snug font-bold text-brand">{f.thankYouCall.title}</p>
+                    <p className="mt-1 text-[17px] leading-relaxed text-ink">{f.thankYouCall.text}</p>
+                  </div>
+                ) : (
+                  <div className="flex min-w-0 flex-col justify-center">
+                    <p className="text-[20px] leading-snug font-bold text-brand">
+                      {callDate
+                        ? `We’ll call you on ${callDate.weekdayLong} ${callDate.day} ${callDate.monthLong}`
+                        : f.callback.optional
+                          ? "Our events team will call you"
+                          : "We’ll call you on the next free day"}
+                    </p>
+                    <p className="mt-1 text-[17px] text-ink">{timeLabel}</p>
+                    <p className="mt-3 text-[15px] text-muted">
+                      The call comes from <span className="tabular font-semibold whitespace-nowrap text-ink">{config.contact.phone}</span>.
+                      Save it so you know it&rsquo;s us.
+                    </p>
+                  </div>
+                )}
               </div>
             ) : null}
 

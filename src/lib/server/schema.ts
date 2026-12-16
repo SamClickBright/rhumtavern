@@ -14,6 +14,9 @@ const shortText = z.string().trim().max(300).optional();
 export function buildLeadSchema(config: ClientConfig) {
   const f = config.funnel;
   const tz = config.venue.timezone;
+  // The single-page form asks only for contact details, so the quiz answers arrive blank.
+  const form = f.mode === "form";
+  const answer = <T extends z.ZodTypeAny>(schema: T) => (form ? z.union([schema, z.literal("")]) : schema);
 
   const attribution = z
     .object(Object.fromEntries(ATTRIBUTION_KEYS.map((k) => [k, shortText])) as Record<
@@ -28,11 +31,12 @@ export function buildLeadSchema(config: ClientConfig) {
     .object({
       submissionId: z.uuid(),
       elapsedMs: z.number().int().nonnegative().max(1000 * 60 * 60 * 24 * 7),
-      eventType: z.enum(ids(f.eventTypes)),
-      guests: z.enum(ids(f.guestRanges)),
-      timeframe: z.enum([...ids(f.timeframes), ...(f.allowExactDate ? ["exact"] : [])] as Ids),
+      eventType: answer(z.enum(ids(f.eventTypes))),
+      guests: answer(z.enum(ids(f.guestRanges))),
+      timeframe: answer(z.enum([...ids(f.timeframes), ...(f.allowExactDate ? ["exact"] : [])] as Ids)),
       eventDate: z.string().trim().max(10).optional(),
-      budget: z.enum(ids(f.budgetRanges)),
+      // "none" when the funnel doesn't ask for a budget (no bands configured).
+      budget: f.budgetRanges.length ? z.enum(ids(f.budgetRanges)) : z.literal("none"),
       callbackDay: z.string().trim().max(10),
       callbackTime: z.enum([...ids(f.callback.slots), "any"] as Ids),
       name: z.string().max(200),

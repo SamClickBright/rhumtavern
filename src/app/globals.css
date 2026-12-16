@@ -219,6 +219,59 @@ html[data-display="bricolage"] .font-display {
   letter-spacing: -0.012em;
 }
 
+/* Inter headings (card layout): bold and a touch tight. */
+html[data-display="inter"] .font-display {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* Onest headings: semibold and tight, so big sizes stay crisp. */
+html[data-display="onest"] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+/*
+ * Copacabana promenade waves (Burle Marx's calçadão), drawn as one repeating
+ * tile. Boteco's single decorative device: one band, used once per page.
+ */
+.waves {
+  background-color: var(--c-background);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='36' viewBox='0 0 96 36'%3E%3Cg fill='none' stroke='%23F6F0E6' stroke-width='5'%3E%3Cpath d='M-96 9 C-80 -1 -64 -1 -48 9 S-16 19 0 9 S32 -1 48 9 S80 19 96 9 S128 -1 144 9 S176 19 192 9'/%3E%3Cpath d='M-96 27 C-80 17 -64 17 -48 27 S-16 37 0 27 S32 17 48 27 S80 37 96 27 S128 17 144 27 S176 37 192 27'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 96px 36px;
+  background-position: center;
+}
+
+/*
+ * Cormorant Garamond headings: semibold, as its regular weight is too fine
+ * for phones. Lining figures, so prices and dates sit on the line.
+ */
+html[data-display="cormorant"] .font-display {
+  font-weight: 600;
+  letter-spacing: -0.006em;
+  font-variant-numeric: lining-nums;
+}
+html[data-display="cormorant"] .font-display.tabular {
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+/*
+ * EB Garamond headings: the medium cut with a touch of negative tracking, so
+ * large sizes stay firm on a light page. Figures are lining throughout: the
+ * face defaults to old-style, which dip below the line in prices and dates.
+ */
+html[data-display="eb-garamond"] .font-display {
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  font-variant-numeric: lining-nums;
+}
+html[data-display="eb-garamond"] .font-display.tabular {
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

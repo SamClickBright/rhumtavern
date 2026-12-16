@@ -4,11 +4,14 @@ import {
   Bricolage_Grotesque,
   Cormorant_Garamond,
   DM_Sans,
+  EB_Garamond,
   Fraunces,
   Hanken_Grotesk,
+  Instrument_Sans,
   Inter,
   Manrope,
   Newsreader,
+  Onest,
   Playfair_Display,
 } from "next/font/google";
 import type { BodyFont, DisplayFont } from "@/config/types";
@@ -17,9 +20,26 @@ import type { BodyFont, DisplayFont } from "@/config/types";
  * Font options a client config can pick from. Every option writes the same CSS
  * variable, and only the chosen pair's class is applied to <html>, so only the
  * chosen files are downloaded. Only the pair in use should have preload on
- * (currently Alegreya + Alegreya Sans); flip the flags if a client picks
+ * (currently Inter); flip the flags if a client picks
  * another pair.
  */
+
+/* EB Garamond: a book Garamond, sturdier than Cormorant at heading sizes. */
+const ebGaramond = EB_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600"],
+  variable: "--ff-display",
+  display: "swap",
+  preload: false,
+});
+/* Instrument Sans: a clear, slightly narrow grotesque that sits well beside Garamond. */
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--ff-body",
+  display: "swap",
+  preload: false,
+});
 
 /* Alegreya: an old-style serif with a calligraphic hand; Alegreya Sans is its companion. */
 const alegreya = Alegreya({
@@ -27,12 +47,14 @@ const alegreya = Alegreya({
   style: ["normal", "italic"],
   variable: "--ff-display",
   display: "swap",
+  preload: false,
 });
 const alegreyaSans = Alegreya_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "700", "800"],
   variable: "--ff-body",
   display: "swap",
+  preload: false,
 });
 
 const newsreader = Newsreader({
@@ -52,6 +74,13 @@ const bricolageDisplay = Bricolage_Grotesque({
   display: "swap",
   preload: false,
 });
+
+/* Onest: a clean, modern grotesk built for screens. One family for headings and body. */
+const onestDisplay = Onest({ subsets: ["latin"], variable: "--ff-display", display: "swap", preload: false });
+const onestBody = Onest({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
+
+/* Inter for headings too (the card layout): bold, centred, set by globals.css. */
+const interDisplay = Inter({ subsets: ["latin"], variable: "--ff-display", display: "swap" });
 const bricolageBody = Bricolage_Grotesque({
   subsets: ["latin"],
   axes: ["opsz", "wdth"],
@@ -60,9 +89,11 @@ const bricolageBody = Bricolage_Grotesque({
   preload: false,
 });
 
+/* Cormorant Garamond: The Nook's own face (events pack and website). Set at
+ * 600 for headings in globals.css, which holds up on phones. */
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["500", "600", "700"],
   style: ["normal", "italic"],
   variable: "--ff-display",
   display: "swap",
@@ -88,7 +119,7 @@ const fraunces = Fraunces({
 
 const hanken = Hanken_Grotesk({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
 const manrope = Manrope({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
-const inter = Inter({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
+const inter = Inter({ subsets: ["latin"], variable: "--ff-body", display: "swap" });
 const dmSans = DM_Sans({ subsets: ["latin"], variable: "--ff-body", display: "swap", preload: false });
 
 const display: Record<DisplayFont, { variable: string }> = {
@@ -98,6 +129,9 @@ const display: Record<DisplayFont, { variable: string }> = {
   fraunces,
   bricolage: bricolageDisplay,
   alegreya,
+  "eb-garamond": ebGaramond,
+  onest: onestDisplay,
+  inter: interDisplay,
 };
 const body: Record<BodyFont, { variable: string }> = {
   hanken,
@@ -106,6 +140,8 @@ const body: Record<BodyFont, { variable: string }> = {
   "dm-sans": dmSans,
   bricolage: bricolageBody,
   "alegreya-sans": alegreyaSans,
+  "instrument-sans": instrumentSans,
+  onest: onestBody,
 };
 
 export function fontClasses(fonts: { display: DisplayFont; body: BodyFont }) {

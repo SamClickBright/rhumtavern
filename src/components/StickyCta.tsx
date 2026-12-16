@@ -81,22 +81,24 @@ export function StickyCta({ config }: { config: ClientConfig }) {
             ? `${left} ${left === 1 ? "question" : "questions"} left. Your answers are saved.`
             : config.branding.reassurance}
         </p>
-        <CallLink
-          href={`tel:${c.phoneHref}`}
-          venue={venue}
-          location="sticky_bar"
-          className="tabular inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-5 text-[16.5px] font-bold text-brand transition-colors hover:border-ink/50 lg:h-12"
-        >
-          <Phone width={18} height={18} />
-          <span className="sr-only lg:not-sr-only">{c.phone}</span>
-          <span className="lg:hidden">Call</span>
-        </CallLink>
+        {c.hidePhone ? null : (
+          <CallLink
+            href={`tel:${c.phoneHref}`}
+            venue={venue}
+            location="sticky_bar"
+            className="tabular inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-full border border-line px-5 text-[16.5px] font-bold text-brand transition-colors hover:border-ink/50 lg:h-12"
+          >
+            <Phone width={18} height={18} />
+            <span className="sr-only lg:not-sr-only">{c.phone}</span>
+            <span className="lg:hidden">Call</span>
+          </CallLink>
+        )}
         <BackToFunnel
           venue={venue}
           location="sticky_bar"
           className="btn-primary inline-flex h-14 flex-1 items-center justify-center rounded-full px-7 text-[18px] font-bold transition-colors lg:h-12 lg:flex-none"
         >
-          {left ? "Finish your enquiry" : "Check availability"}
+          {left ? "Finish your enquiry" : (config.branding.ctaButton ?? "Check availability")}
         </BackToFunnel>
       </div>
     </div>

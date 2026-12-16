@@ -36,9 +36,11 @@ const OUTCOME_LABEL: Record<LeadOutcome, string> = {
  */
 export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, outcome, reasons, pageUrl }: BuildInput): GhlPayload {
   const f = config.funnel;
-  const event = f.eventTypes.find((e) => e.id === lead.eventType)!;
-  const guests = f.guestRanges.find((g) => g.id === lead.guests)!;
-  const budget = f.budgetRanges.find((b) => b.id === lead.budget)!;
+  // Undefined when the single-page form sent only contact details (`funnel.mode: "form"`).
+  const event = f.eventTypes.find((e) => e.id === lead.eventType);
+  const guests = f.guestRanges.find((g) => g.id === lead.guests);
+  // Undefined when the funnel doesn't ask for a budget.
+  const budget = f.budgetRanges.find((b) => b.id === lead.budget);
   const slot = f.callback.slots.find((s) => s.id === lead.callbackTime);
 
   const exact = lead.timeframe === "exact" && lead.eventDate;
@@ -46,24 +48,36 @@ export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, 
   const timeframeLabel = exact ? formatLongDate(lead.eventDate!) : (timeframe?.label ?? lead.timeframe);
   // The CRM gets an absolute month ("December 2026", not "This December").
   const timeframeCrm = exact ? formatMonthYear(lead.eventDate!) : crm(timeframe?.crmLabel ?? timeframe?.label ?? lead.timeframe);
+  const formOnly = config.funnel.mode === "form";
 
   const callbackDayLabel = lead.callbackDay === "any" ? "Any day" : formatLongDate(lead.callbackDay);
   const callbackTimeLabel = slot ? crm(`${slot.label} (${slot.description})`) : "Any time";
 
   const a = lead.attribution ?? {};
-  const tags = ["private-hire-funnel", `lead-${outcome.replace("_", "-")}`, `event-${event.id}`];
+  const tags = [
+    formOnly ? "private-hire-form" : "private-hire-funnel",
+    `lead-${outcome.replace("_", "-")}`,
+    ...(event ? [`event-${event.id}`] : []),
+  ];
 
-  const guestsCrm = `${crm(guests.label)} guests`;
-  const budgetCrm = crm(budget.label);
+  const guestsCrm = guests ? `${crm(guests.label)} guests` : "";
+  const budgetCrm = budget ? crm(budget.label) : "";
 
   // Same wording as the fields, and absolute dates: it's read long after the visit.
   const summary = [
-    event.label,
+    event?.label,
     guestsCrm,
     exact ? timeframeLabel : timeframeCrm,
-    `Budget ${budgetCrm}`,
-    `Call ${callbackDayLabel}, ${callbackTimeLabel}`,
-  ].join(" · ");
+    formOnly ? "Enquiry form: ask about the occasion, date and numbers on the call" : null,
+    budget ? `Budget ${budgetCrm}` : null,
+    lead.callbackDay === "any" && lead.callbackTime === "any"
+      ? null
+      : lead.callbackDay === "any"
+        ? `Call ${callbackTimeLabel.toLowerCase()}`
+        : `Call ${callbackDayLabel}, ${callbackTimeLabel}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return {
     // Contact
@@ -74,17 +88,17 @@ export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, 
     phone: phoneE164,
 
     // Event
-    event_type: event.label,
-    event_type_id: event.id,
+    event_type: event?.label ?? "",
+    event_type_id: event?.id ?? "",
     guest_count: guestsCrm,
-    guest_count_min: guests.min,
-    guest_count_max: guests.max,
+    guest_count_min: guests ? guests.min : null,
+    guest_count_max: guests ? guests.max : null,
     event_date: exact ? lead.eventDate! : "",
     event_timeframe: timeframeCrm,
     event_timeframe_id: lead.timeframe,
     budget: budgetCrm,
-    budget_min: budget.min,
-    budget_max: budget.max,
+    budget_min: budget ? budget.min : null,
+    budget_max: budget ? budget.max : null,
 
     // Callback
     callback_day: callbackDayLabel,
@@ -102,7 +116,7 @@ export function buildGhlPayload({ config, lead, phoneE164, firstName, lastName, 
     // Source
     venue: config.venue.name,
     client_id: config.id,
-    source: "Private hire funnel",
+    source: formOnly ? "Private hire enquiry form" : "Private hire funnel",
     page_url: pageUrl,
     utm_source: a.utm_source ?? "",
     utm_medium: a.utm_medium ?? "",

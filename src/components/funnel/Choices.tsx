@@ -40,21 +40,22 @@ const focusRing =
  * Round radio marker on every option, so each one reads as "pick one":
  * an empty ring, or filled in the action colour with a tick.
  */
-function Marker({ checked, onPhoto }: { checked: boolean; onPhoto?: boolean }) {
+function Marker({ checked, onPhoto, small }: { checked: boolean; onPhoto?: boolean; small?: boolean }) {
   return (
     <span
       aria-hidden
       className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-full border-2 transition-colors duration-200",
+        "grid shrink-0 place-items-center rounded-full border-2 transition-colors duration-200",
+        small ? "size-5" : "size-6",
         // Hover brightens the ring but never turns it gold: gold means picked.
         checked
           ? "border-action bg-action text-action-contrast"
           : onPhoto
             ? "border-white/85 bg-black/35 group-hover:border-white group-hover:bg-black/55"
-            : "border-ink/45 bg-canvas group-hover:border-ink/85",
+            : "border-ink/60 bg-canvas group-hover:border-ink/85",
       )}
     >
-      {checked ? <Check width={14} height={14} className="animate-pop" /> : null}
+      {checked ? <Check width={small ? 12 : 14} height={small ? 12 : 14} className="animate-pop" /> : null}
     </span>
   );
 }
@@ -67,7 +68,7 @@ function Marker({ checked, onPhoto }: { checked: boolean; onPhoto?: boolean }) {
 const frame = (checked: boolean) =>
   checked
     ? "border-action bg-[color-mix(in_srgb,var(--c-action)_9%,var(--c-surface))] shadow-[0_0_0_1px_var(--c-action)]"
-    : "border-ink/40 bg-surface hover:border-ink/75";
+    : "border-ink/50 bg-surface hover:border-ink/75";
 
 /* --------------------------------- photo card -------------------------------- */
 
@@ -104,7 +105,7 @@ export function ImageChoice({
           sizes={sizes}
           loading={eager ? "eager" : "lazy"}
           style={image.position ? { objectPosition: image.position } : undefined}
-          className="object-cover brightness-[1.12] saturate-[1.05] transition-[filter] duration-200 group-hover:brightness-[1.22]"
+          className="object-cover transition-[filter] duration-200 group-hover:brightness-[1.06]"
         />
         <span className="absolute top-2 right-2">
           <Marker checked={checked} onPhoto />
@@ -116,6 +117,90 @@ export function ImageChoice({
           <span className="mt-1 block text-[15px] leading-snug text-muted sm:text-[15.5px]">{description}</span>
         ) : null}
       </span>
+    </label>
+  );
+}
+
+/**
+ * Big photo card, two to a row on phones, with the label on the photo. On
+ * phones the height follows the screen so all three rows of six fit on the
+ * first screen under the photo band; desktop uses a fixed shape.
+ */
+export function PhotoTile({
+  label,
+  image,
+  sizes,
+  eager,
+  ...base
+}: BaseProps & {
+  label: string;
+  image: { src: string; alt: string; position?: string };
+  sizes: string;
+  eager?: boolean;
+}) {
+  const { checked, name, value } = base;
+  return (
+    <label
+      className={cn(
+        "group relative block cursor-pointer select-none overflow-hidden rounded-2xl bg-panel transition-shadow duration-200",
+        // A fixed height first: older Facebook and Instagram webviews ignore svh.
+        "max-lg:h-[132px] max-lg:supports-[height:1svh]:h-[clamp(100px,calc((100svh_-_282px)/3),190px)] lg:aspect-[4/3]",
+        checked
+          ? "shadow-[0_0_0_3px_var(--c-canvas),0_0_0_6px_var(--c-action)]"
+          : "shadow-[0_1px_2px_rgb(0_0_0/0.12),0_4px_14px_-4px_rgb(0_0_0/0.18)]",
+        focusRing,
+      )}
+    >
+      <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
+      <Image
+        src={image.src}
+        alt=""
+        fill
+        sizes={sizes}
+        loading={eager ? "eager" : "lazy"}
+        style={image.position ? { objectPosition: image.position } : undefined}
+        className="object-cover transition-transform duration-500 ease-out-soft group-hover:scale-[1.04]"
+      />
+      {/* Dark at the foot so the white label reads on any photo. */}
+      <span
+        aria-hidden
+        className="absolute inset-0 bg-[linear-gradient(to_top,rgb(0_0_0/0.82)_0%,rgb(0_0_0/0.5)_34%,rgb(0_0_0/0)_62%)]"
+      />
+      <span className="absolute top-2 right-2">
+        <Marker checked={checked} onPhoto />
+      </span>
+      <span className="absolute inset-x-0 bottom-0 px-3 pb-2.5 text-[17px] leading-[1.15] font-bold text-white text-balance min-[400px]:text-[18px] lg:text-[17px]">
+        {label}
+      </span>
+    </label>
+  );
+}
+
+/** Compact answer button, two to a row: label, optional small line, radio marker. */
+export function PillChoice({
+  label,
+  sub,
+  leading,
+  className,
+  ...base
+}: BaseProps & { label: string; sub?: string; leading?: ReactNode; className?: string }) {
+  const { checked, name, value } = base;
+  return (
+    <label
+      className={cn(
+        "group relative flex min-h-[62px] cursor-pointer select-none items-center gap-3 rounded-[14px] border px-4 py-2.5 text-left transition-[border-color,background-color,box-shadow] duration-200",
+        frame(checked),
+        focusRing,
+        className,
+      )}
+    >
+      <input type="radio" name={name} value={value} checked={checked} className="sr-only" {...radioHandlers(base)} />
+      {leading}
+      <span className="min-w-0 flex-1">
+        <span className="block text-[17px] leading-snug font-bold text-brand min-[400px]:text-[18px]">{label}</span>
+        {sub ? <span className="block text-[14.5px] leading-snug text-muted">{sub}</span> : null}
+      </span>
+      <Marker checked={checked} />
     </label>
   );
 }
@@ -186,7 +271,7 @@ export function DateChoice({
         wide ? "min-h-[64px] py-3" : "min-h-[96px] py-3",
         checked
           ? "border-action bg-action text-action-contrast"
-          : "border-ink/40 bg-surface text-brand hover:border-ink/75",
+          : "border-ink/50 bg-surface text-brand hover:border-ink/75",
         focusRing,
         className,
       )}

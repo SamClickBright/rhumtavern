@@ -177,15 +177,17 @@ export function DesktopVisual({
             {children ?? (
               <>
                 {b.eyebrow ? (
-                  <p className="mb-4 flex items-center gap-2 text-[16px] font-bold text-panel-contrast">
+                  // Dropped on short laptop screens, where it would run into the logo.
+                  <p className="mb-4 flex items-center gap-2 text-[16px] font-bold text-panel-contrast [@media(max-height:760px)]:hidden">
                     <Mark config={config} width={17} height={17} className="text-panel-accent" />
                     {b.eyebrow}
                   </p>
                 ) : null}
-                <h1 className="max-w-[13ch] font-display text-[3.4rem] leading-[0.98] text-balance xl:text-[4.1rem]">
+                {/* Sized for a six-word headline: three lines, so it never climbs into the logo on a laptop. */}
+                <h1 className="max-w-[16ch] font-display text-[3.1rem] leading-[1] text-balance xl:text-[3.6rem] [@media(max-height:760px)]:text-[2.7rem]">
                   <Headline text={b.headline} />
                 </h1>
-                <p className="mt-5 max-w-[42ch] text-[18.5px] leading-relaxed text-panel-contrast/90 text-pretty">
+                <p className="mt-5 max-w-[42ch] text-[18.5px] leading-relaxed text-panel-contrast/90 text-pretty [@media(max-height:760px)]:mt-4 [@media(max-height:760px)]:text-[17px]">
                   {b.subheadline}
                 </p>
               </>
@@ -226,24 +228,68 @@ export function DesktopVisual({
             <MapPin width={16} height={16} />
             {config.venue.location}
           </span>
-          <a
-            href={`tel:${config.contact.phoneHref}`}
-            onClick={() => pushEvent("click_to_call", { venue: config.id, location: "side_panel" })}
-            className="tabular inline-flex items-center gap-2 transition-colors hover:text-panel-contrast"
-          >
-            <Phone width={16} height={16} />
-            {config.contact.phone}
-          </a>
+          {config.contact.hidePhone ? null : (
+            <a
+              href={`tel:${config.contact.phoneHref}`}
+              onClick={() => pushEvent("click_to_call", { venue: config.id, location: "side_panel" })}
+              className="tabular inline-flex items-center gap-2 transition-colors hover:text-panel-contrast"
+            >
+              <Phone width={16} height={16} />
+              {config.contact.phone}
+            </a>
+          )}
         </div>
       </div>
     </aside>
   );
 }
 
-/** Mobile: the headline (and any highlighted fact) above the first question. */
+/**
+ * Mobile: the headline above the first question. With `mobileHeroImage` the
+ * headline sits on the photo, low down over a dark fade, so someone arriving
+ * from an ad sees the place and the promise in one screen and the first
+ * question starts straight after it.
+ */
 export function MobileHero({ config }: { config: ClientConfig }) {
   const b = config.branding;
   const highlights = b.keyFacts?.filter((f) => f.highlight) ?? [];
+  const photo = b.mobileHeroImage;
+
+  if (photo) {
+    // A short band, not a tall hero: the logo, the headline and one line, so
+    // question 1 and its photo cards fill the rest of the first screen.
+    return (
+      <section className="relative overflow-hidden bg-panel lg:hidden">
+        {/* 1px on desktop, where this is hidden. */}
+        <Image
+          src={photo.src}
+          alt={photo.alt}
+          fill
+          preload
+          sizes="(min-width: 1024px) 1px, 100vw"
+          style={photo.position ? { objectPosition: photo.position } : undefined}
+          className="object-cover"
+        />
+        {/* Plain dark scrim first, for webviews without color-mix; the brand-green one where supported. */}
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(0_0_0/0.45)_0%,rgb(0_0_0/0.55)_45%,rgb(0_0_0/0.78)_100%)] supports-[color:color-mix(in_srgb,red_50%,blue)]:bg-[linear-gradient(to_bottom,rgb(0_0_0/0.42)_0%,color-mix(in_srgb,var(--c-panel)_62%,transparent)_50%,color-mix(in_srgb,var(--c-panel)_92%,transparent)_100%)]"
+        />
+        <div className="relative px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4 min-[400px]:px-5 sm:px-8 sm:pb-8">
+          <a href={config.venue.websiteUrl} aria-label={`${config.venue.name} website`} className="inline-block">
+            <Logo config={config} variant="light" className="h-9 w-auto" preload />
+          </a>
+          <h1 className="mt-2.5 font-display text-[1.7rem] leading-[1.05] text-panel-contrast text-balance min-[360px]:text-[1.9rem] min-[400px]:text-[2.05rem] sm:text-[2.8rem]">
+            <Headline text={b.headline} />
+          </h1>
+          <p className="mt-1.5 text-[15.5px] leading-snug font-semibold text-panel-contrast/90 text-pretty min-[400px]:text-[16px] sm:text-[17px]">
+            {b.heroOffer ?? b.subheadline}
+          </p>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section className="px-5 pt-5 sm:px-8 sm:pt-10 lg:hidden">
       {b.eyebrow ? (
